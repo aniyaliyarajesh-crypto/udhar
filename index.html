@@ -1599,6 +1599,7 @@ async function fbStore(){
       if(col==='customers'){deletingC.add(id);FS.deleteDoc(cref(id)).catch(fail);return}
       FS.deleteDoc(FS.doc(db,col,id)).catch(fail)},
     putPriv(d){try{localStorage.setItem(PK,JSON.stringify(d))}catch(e){}},
+    loginIdToken(t){return AU.signInWithCredential(auth,AU.GoogleAuthProvider.credential(t))},
     login(){return AU.signInWithPopup(auth,new AU.GoogleAuthProvider())},loginRedirect(){return AU.signInWithRedirect(auth,new AU.GoogleAuthProvider())},
     logout(){return AU.signOut(auth)},
     setMembers(m){return FS.setDoc(FS.doc(db,'config','members'),clean(m)).catch(fail)}};
@@ -1639,16 +1640,25 @@ function gate(){
   const L=$('#lockBody');
   if(mode==='load')L.innerHTML='<p class="hint" style="text-align:center">લોડ થાય છે…</p>';
   if(mode==='login'){L.innerHTML=`<h2>લૉગિન</h2><p class="hint">તમારા Google (Gmail) ખાતાથી લૉગિન કરો. દુકાનના માલિકે ઉમેરેલા લોકો જ હિસાબ જોઈ શકે છે.</p>
-    <button class="btn prim" id="gLogin">Google થી લૉગિન કરો</button><div class="err" id="lErr"></div>`;
+    <div id="gBtn" style="min-height:48px;display:flex;justify-content:center"></div><div class="err" id="lErr"></div>
+    <button class="lnk" id="gLogin">બટન ન દેખાય કે ન ચાલે તો અહીં દબાવો</button>`;renderGis();
     $('#gLogin').addEventListener('click',()=>{$('#lErr').textContent='';store.login().catch(e=>{const c=e&&e.code||'';
       if(/popup-blocked|operation-not-supported/.test(c)&&store.loginRedirect){$('#lErr').textContent='Google લૉગિન પાના પર લઈ જાય છે…';store.loginRedirect().catch(()=>{$('#lErr').textContent='લૉગિન ન થયું — Chrome માં ખોલીને ફરી પ્રયત્ન કરો'});return}
-      $('#lErr').textContent=/popup-blocked/.test(c)?'Popup બંધ છે — બ્રાઉઝરમાં popup ની મંજૂરી આપીને ફરી દબાવો':/unauthorized-domain/.test(c)?'આ વેબસાઇટ Firebase માં ઉમેરાઈ નથી (SETUP પગલું ૫ જુઓ)':/cancelled|closed/.test(c)?'':'લૉગિન ન થયું — ફરી પ્રયત્ન કરો'})})}
+      $('#lErr').textContent=/popup-blocked/.test(c)?'Popup બંધ છે — બ્રાઉઝરમાં popup ની મંજૂરી આપીને ફરી દબાવો':/unauthorized-domain/.test(c)?'આ વેબસાઇટ Firebase માં ઉમેરાઈ નથી (SETUP પગલું ૫ જુઓ)':/cancelled|closed/.test(c)?'':'લૉગિન ન થયું ('+c+')'})})}
   if(mode==='denied'){L.innerHTML=`<h2>હજી મંજૂરી નથી</h2><p>તમારો ઇમેઇલ <b>${esc(myEmail)}</b> આ દુકાનમાં ઉમેરાયો નથી.</p>
     <p class="hint">દુકાનના માલિકને કહો: મેનુ → “મિત્રો (ઍક્સેસ)” માં આ ઇમેઇલ ઉમેરે. ઉમેરે એટલે આ પાનું આપમેળે ખૂલી જશે.</p>
     <button class="btn prim" id="gRe">ફરી તપાસો</button><button class="btn ghost" id="gOut">બીજા ખાતાથી લૉગિન કરો</button>`;
     $('#gOut').addEventListener('click',()=>store.logout());$('#gRe').addEventListener('click',()=>{lockMode=null;if(fb.recheck)fb.recheck()})}
   if(mode==='open'&&was!=='open')route();
 }
+function renderGis(){const cid=window.UDHAR_CONFIG&&UDHAR_CONFIG.googleClientId;const box=$('#gBtn');if(!cid||!box||!store.loginIdToken)return;
+  const go=()=>{try{google.accounts.id.initialize({client_id:cid,auto_select:false,itp_support:true,use_fedcm_for_button:true,
+      callback:r=>{$('#lErr').textContent='લૉગિન થાય છે…';store.loginIdToken(r.credential).catch(e=>{console.log(e);$('#lErr').textContent='લૉગિન ન થયું ('+(e&&e.code||'')+')'})}});
+    google.accounts.id.renderButton(box,{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with',locale:'gu',width:Math.min(320,Math.max(200,box.clientWidth||300))})}
+    catch(e){console.log(e);box.textContent='Google બટન ન બન્યું'}};
+  if(window.google&&google.accounts&&google.accounts.id)return go();
+  const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=go;
+  sc.onerror=()=>{box.textContent='Google બટન લોડ ન થયું — ઇન્ટરનેટ તપાસો'};document.head.appendChild(sc)}
 function doLock(){confirmBox('લૉગ આઉટ કરવું છે?','ફરી ખોલવા Google થી લૉગિન કરવું પડશે.','હા, લૉગ આઉટ',()=>{showHome();if(store.logout)store.logout();else location.reload()})}
 
 /* ---------- home: all customers + udhaar column ---------- */
