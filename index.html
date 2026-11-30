@@ -1559,7 +1559,7 @@ async function fbStore(){
   let db;try{db=FS.initializeFirestore(app,{localCache:FS.persistentLocalCache({tabManager:FS.persistentMultipleTabManager()})})}catch(e){db=FS.getFirestore(app)}
   const SHOP='shops/'+(C.shopId||'main')+'/';
   fb={AU,FS,auth,db,SHOP};
-  let entryCid={},serverIds=new Set(),deletingC=new Set(),chain=Promise.resolve(),cb=null,meUnsub=null,dataUnsubs=[],dataOn=false;
+  let entryCid={},serverIds=new Set(),deletingC=new Set(),chain=Promise.resolve(),cb=null,meUnsub=null,dataUnsubs=[],dataOn=false,retries=0;
   const fail=e=>{console.log('write failed',e);const c=e&&e.code||'';
     flash(/permission/.test(c)?'તમને ફેરફારની મંજૂરી નથી':'સેવ ન થયું — ઇન્ટરનેટ આવે એટલે ફરી પ્રયત્ન કરો')};
   const tx=fn=>{chain=chain.then(()=>FS.runTransaction(db,fn)).catch(fail);return chain};
@@ -1570,7 +1570,7 @@ async function fbStore(){
     const fire=()=>{if(seen.size>=need&&cb){const ent=[];entryCid={};
       (st.customers||[]).forEach(c=>(c.entries||[]).forEach(e=>{if(e&&e.id){ent.push(Object.assign({},e,{cid:c.id}));entryCid[e.id]=c.id}}));
       cb({customers:(st.customers||[]).map(c=>{const x=Object.assign({},c);delete x.entries;return x}),entries:ent,meta:st.meta||[],trash:st.trash||[],priv:[localPriv()||{id:'_settings'}]})}};
-    const err=e=>{console.log('data',e);if(/permission/.test(e&&e.code||'')){stopData();denied=true;gate()}};
+    const err=e=>{console.log('data',e);if(/permission/.test(e&&e.code||'')){stopData();if(myRole&&retries++<4){setTimeout(()=>{if(!dataOn&&myRole)openData()},2500)}else{denied=true;gate()}}};
     dataUnsubs.push(FS.onSnapshot(Col('customers'),{includeMetadataChanges:true},x=>{
       st.customers=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}));
       if(!x.metadata.hasPendingWrites)serverIds=new Set(st.customers.flatMap(c=>(c.entries||[]).map(e=>e.id)));
@@ -1582,9 +1582,9 @@ async function fbStore(){
       dataUnsubs.push(FS.onSnapshot(Col('members'),x=>{memberList=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}))},e=>console.log('members',e)))}}
   function watchMe(u){if(meUnsub){try{meUnsub()}catch(e){}}stopData();
     me=u.uid;authReady=true;authUser=u;knownE=null;
-    meUnsub=FS.onSnapshot(D('members',u.uid),d=>{
+    meUnsub=FS.onSnapshot(D('members',u.uid),{includeMetadataChanges:true},d=>{if(d.metadata&&d.metadata.hasPendingWrites)return;
       if(!d.exists()){if(dataOn)stopData();myRole=null;isOwnerV=false;denied=true;gate();return}
-      const m=d.data(),wasOwner=isOwnerV;myRole=m.role;isOwnerV=m.role==='owner';if(m.name)myName=m.name;denied=false;
+      const m=d.data(),wasOwner=isOwnerV;myRole=m.role;retries=0;isOwnerV=m.role==='owner';if(m.name)myName=m.name;denied=false;
       if(dataOn&&wasOwner!==isOwnerV)stopData();
       if(!dataOn)openData();gate()},
       e=>{console.log('me',e);denied=true;gate()})}
