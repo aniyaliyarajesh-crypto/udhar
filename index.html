@@ -1555,36 +1555,50 @@ function localStore(){
 async function fbStore(){
   const C=window.UDHAR_CONFIG,B='https://www.gstatic.com/firebasejs/12.18.0/';
   const [A,AU,FS]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
-  const app=A.initializeApp(C.firebase);const auth=AU.getAuth(app);AU.getRedirectResult(auth).catch(e=>console.log('redirect',e));
+  const app=A.initializeApp(C.firebase);const auth=AU.getAuth(app);
   let db;try{db=FS.initializeFirestore(app,{localCache:FS.persistentLocalCache({tabManager:FS.persistentMultipleTabManager()})})}catch(e){db=FS.getFirestore(app)}
-  fb={AU,FS,auth,db,owner:String(C.ownerEmail||'').trim().toLowerCase()};
-  let unsubs=[],entryCid={},serverIds=new Set(),deletingC=new Set(),chain=Promise.resolve();
+  const SHOP='shops/'+(C.shopId||'main')+'/';
+  fb={AU,FS,auth,db,SHOP};
+  let entryCid={},serverIds=new Set(),deletingC=new Set(),chain=Promise.resolve(),cb=null,meUnsub=null,dataUnsubs=[],dataOn=false;
   const fail=e=>{console.log('write failed',e);const c=e&&e.code||'';
     flash(/permission/.test(c)?'તમને ફેરફારની મંજૂરી નથી':'સેવ ન થયું — ઇન્ટરનેટ આવે એટલે ફરી પ્રયત્ન કરો')};
   const tx=fn=>{chain=chain.then(()=>FS.runTransaction(db,fn)).catch(fail);return chain};
-  const cref=id=>FS.doc(db,'customers',id);
+  const D=(...p)=>FS.doc(db,SHOP+p.join('/'));const Col=c=>FS.collection(db,SHOP+c);
+  const cref=id=>D('customers',id);
+  const stopData=()=>{dataUnsubs.forEach(x=>{try{x()}catch(e){}});dataUnsubs=[];dataOn=false;loaded=false};
+  function openData(){dataOn=true;const st={},seen=new Set(),need=3;
+    const fire=()=>{if(seen.size>=need&&cb){const ent=[];entryCid={};
+      (st.customers||[]).forEach(c=>(c.entries||[]).forEach(e=>{if(e&&e.id){ent.push(Object.assign({},e,{cid:c.id}));entryCid[e.id]=c.id}}));
+      cb({customers:(st.customers||[]).map(c=>{const x=Object.assign({},c);delete x.entries;return x}),entries:ent,meta:st.meta||[],trash:st.trash||[],priv:[localPriv()||{id:'_settings'}]})}};
+    const err=e=>{console.log('data',e);if(/permission/.test(e&&e.code||'')){stopData();denied=true;gate()}};
+    dataUnsubs.push(FS.onSnapshot(Col('customers'),{includeMetadataChanges:true},x=>{
+      st.customers=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}));
+      if(!x.metadata.hasPendingWrites)serverIds=new Set(st.customers.flatMap(c=>(c.entries||[]).map(e=>e.id)));
+      pending=x.metadata.hasPendingWrites;seen.add('customers');fire()},err));
+    dataUnsubs.push(FS.onSnapshot(Col('meta'),x=>{st.meta=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}));seen.add('meta');fire()},err));
+    dataUnsubs.push(FS.onSnapshot(Col('trash'),x=>{st.trash=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}));seen.add('trash');fire()},err));
+    if(isOwnerV){
+      dataUnsubs.push(FS.onSnapshot(D('private','codes'),d=>{codes=d.exists()?d.data():{}},e=>console.log('codes',e)));
+      dataUnsubs.push(FS.onSnapshot(Col('members'),x=>{memberList=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}))},e=>console.log('members',e)))}}
+  function watchMe(u){if(meUnsub){try{meUnsub()}catch(e){}}stopData();
+    me=u.uid;authReady=true;authUser=u;knownE=null;
+    meUnsub=FS.onSnapshot(D('members',u.uid),d=>{
+      if(!d.exists()){if(dataOn)stopData();myRole=null;isOwnerV=false;denied=true;gate();return}
+      const m=d.data(),wasOwner=isOwnerV;myRole=m.role;isOwnerV=m.role==='owner';if(m.name)myName=m.name;denied=false;
+      if(dataOn&&wasOwner!==isOwnerV)stopData();
+      if(!dataOn)openData();gate()},
+      e=>{console.log('me',e);denied=true;gate()})}
+  const genCode=n=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=new Uint32Array(n);crypto.getRandomValues(r);return [...r].map(x=>A[x%A.length]).join('')};
+  window.udharAdmin={initCodes:()=>{const c={invite:genCode(8),owner:genCode(12)};return FS.setDoc(D('private','codes'),c).then(()=>c)}};
   return {kind:'fb',
-    sub(f){let retry=null;const attach=u=>{unsubs.forEach(x=>{try{x()}catch(e){}});unsubs=[];clearTimeout(retry);
-      authReady=true;authUser=u;denied=false;loaded=false;knownE=null;lockMode=lockMode==='denied'?'denied':lockMode;
-      if(!u){me=null;gate();return}
-      me=u.uid;myName=u.displayName||u.email||'';myEmail=String(u.email||'').toLowerCase();isOwnerV=!!fb.owner&&myEmail===fb.owner;
-      const st={},seen=new Set(),need=4;
-      const fire=()=>{if(seen.size>=need){const ent=[];entryCid={};
-        (st.customers||[]).forEach(c=>(c.entries||[]).forEach(e=>{if(e&&e.id){ent.push(Object.assign({},e,{cid:c.id}));entryCid[e.id]=c.id}}));
-        f({customers:(st.customers||[]).map(c=>{const x=Object.assign({},c);delete x.entries;return x}),entries:ent,meta:st.meta||[],trash:st.trash||[],priv:[localPriv()||{id:'_settings'}]})}};
-      const deny=e=>{console.log(e);if(e&&/permission/.test(e.code||'')&&!denied){denied=true;unsubs.forEach(x=>{try{x()}catch(_){}});unsubs=[];gate();
-        clearTimeout(retry);retry=setTimeout(()=>{if(denied&&authUser===u)attach(u)},15000)}};
-      fb.recheck=()=>attach(u);
-      unsubs.push(FS.onSnapshot(FS.doc(db,'config','members'),d=>{members=d.exists()?d.data():{emails:[]};
-        if(!d.exists()&&isOwnerV)FS.setDoc(FS.doc(db,'config','members'),{emails:[],owner:myEmail}).catch(fail);
-        seen.add('members');fire()},deny));
-      unsubs.push(FS.onSnapshot(FS.collection(db,'customers'),{includeMetadataChanges:true},x=>{
-        st.customers=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}));
-        if(!x.metadata.hasPendingWrites)serverIds=new Set(st.customers.flatMap(c=>(c.entries||[]).map(e=>e.id)));
-        pending=x.metadata.hasPendingWrites;seen.add('customers');fire()},deny));
-      unsubs.push(FS.onSnapshot(FS.collection(db,'meta'),x=>{st.meta=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}));seen.add('meta');fire()},deny));
-      unsubs.push(FS.onSnapshot(FS.collection(db,'trash'),x=>{st.trash=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}));seen.add('trash');fire()},deny));
-      gate()};AU.onAuthStateChanged(auth,attach)},
+    sub(f){cb=f;AU.onAuthStateChanged(auth,u=>{
+      if(!u){authReady=false;authUser=null;gate();AU.signInAnonymously(auth).catch(e=>{console.log(e);authErr=e&&e.code||'?';authReady=true;gate()});return}
+      watchMe(u)})},
+    join(code,name){const c=code.replace(/[^A-Za-z0-9]/g,'').toUpperCase();
+      return FS.setDoc(D('members',me),{role:c.length>=12?'owner':'member',code:c,name,joined:Date.now()})},
+    setMyName(n){myName=n;FS.setDoc(D('members',me),{name:n},{merge:true}).catch(fail)},
+    newInvite(){return FS.setDoc(D('private','codes'),{invite:genCode(8)},{merge:true}).catch(fail)},
+    removeMember(uid){return FS.deleteDoc(D('members',uid)).catch(fail)},
     put(col,d){d=clean(d);
       if(col==='entries'){const ref=cref(d.cid);entryCid[d.id]=d.cid;const e=Object.assign({},d);delete e.cid;
         if(!serverIds.has(d.id)){FS.setDoc(ref,{entries:FS.arrayUnion(e)},{merge:true}).catch(fail);return}
@@ -1592,17 +1606,13 @@ async function fbStore(){
           if(i>=0)arr[i]=e;else arr.push(e);t.update(ref,{entries:arr})});return}
       if(col==='customers'){deletingC.delete(d.id);FS.setDoc(cref(d.id),d,{merge:true}).catch(fail);return}
       if(col==='customersFull'){FS.setDoc(cref(d.id),d).catch(fail);return}
-      FS.setDoc(FS.doc(db,col,d.id),d).catch(fail)},
+      FS.setDoc(D(col,d.id),d).catch(fail)},
     del(col,id){
       if(col==='entries'){const cid=entryCid[id];if(!cid||deletingC.has(cid))return;const ref=cref(cid);
         tx(async t=>{const s=await t.get(ref);if(!s.exists())return;t.update(ref,{entries:(s.data().entries||[]).filter(x=>x.id!==id)})});return}
       if(col==='customers'){deletingC.add(id);FS.deleteDoc(cref(id)).catch(fail);return}
-      FS.deleteDoc(FS.doc(db,col,id)).catch(fail)},
-    putPriv(d){try{localStorage.setItem(PK,JSON.stringify(d))}catch(e){}},
-    loginIdToken(t){return AU.signInWithCredential(auth,AU.GoogleAuthProvider.credential(t))},
-    login(){return AU.signInWithPopup(auth,new AU.GoogleAuthProvider())},loginRedirect(){return AU.signInWithRedirect(auth,new AU.GoogleAuthProvider())},
-    logout(){return AU.signOut(auth)},
-    setMembers(m){return FS.setDoc(FS.doc(db,'config','members'),clean(m)).catch(fail)}};
+      FS.deleteDoc(D(col,id)).catch(fail)},
+    putPriv(d){try{localStorage.setItem(PK,JSON.stringify(d))}catch(e){}}};
 }
 function setMeta(f){meta=Object.assign({id:'shop'},meta,f);settings=Object.assign({},settings,f);store.put('meta',meta)}
 function setPriv(f){priv=Object.assign({id:'_settings'},priv,f);settings=Object.assign({},settings,f);store.putPriv(priv)}
@@ -1632,33 +1642,33 @@ function start(s){store=s;s.sub(l=>onData(l))}
     <a class="btn ghost" style="display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)" href="?demo">ત્યાં સુધી ડેમો જુઓ</a>`;return}
   try{start(await fbStore())}catch(e){console.log(e);$('#lockBody').innerHTML='<h2>ખૂલ્યું નહીં</h2><p class="hint">ઇન્ટરનેટ તપાસીને પાનું ફરી ખોલો.</p>'}})();
 
-/* ---------- login: Google account ---------- */
+/* ---------- access: invite link (no Google login / password needed) ---------- */
+let myRole=null,codes={},memberList=[],authErr='';
+function lerr(m){const e=$('#lErr');if(e)e.textContent=m}
 function gate(){
-  const mode=!authReady?'load':!authUser?'login':denied?'denied':!loaded?'load':'open';
+  const mode=store&&store.kind==='local'?'open':!authReady?'load':!authUser?'autherr':denied?'join':!loaded?'load':'open';
   if(mode===lockMode)return;const was=lockMode;lockMode=mode;
   $('#lock').hidden=mode==='open';$('#app').hidden=mode!=='open';
   const L=$('#lockBody');
   if(mode==='load')L.innerHTML='<p class="hint" style="text-align:center">લોડ થાય છે…</p>';
-  if(mode==='login'){L.innerHTML=`<h2>લૉગિન</h2><p class="hint">તમારા Google (Gmail) ખાતાથી લૉગિન કરો. દુકાનના માલિકે ઉમેરેલા લોકો જ હિસાબ જોઈ શકે છે.</p>
-    <div id="gBtn" style="min-height:48px;display:flex;justify-content:center"></div><div class="err" id="lErr"></div>
-    <button class="lnk" id="gLogin">બટન ન દેખાય કે ન ચાલે તો અહીં દબાવો</button>`;renderGis();
-    $('#gLogin').addEventListener('click',()=>{$('#lErr').textContent='';store.login().catch(e=>{const c=e&&e.code||'';
-      if(/popup-blocked|operation-not-supported/.test(c)&&store.loginRedirect){$('#lErr').textContent='Google લૉગિન પાના પર લઈ જાય છે…';store.loginRedirect().catch(()=>{$('#lErr').textContent='લૉગિન ન થયું — Chrome માં ખોલીને ફરી પ્રયત્ન કરો'});return}
-      $('#lErr').textContent=/popup-blocked/.test(c)?'Popup બંધ છે — બ્રાઉઝરમાં popup ની મંજૂરી આપીને ફરી દબાવો':/unauthorized-domain/.test(c)?'આ વેબસાઇટ Firebase માં ઉમેરાઈ નથી (SETUP પગલું ૫ જુઓ)':/cancelled|closed/.test(c)?'':'લૉગિન ન થયું ('+c+')'})})}
-  if(mode==='denied'){L.innerHTML=`<h2>હજી મંજૂરી નથી</h2><p>તમારો ઇમેઇલ <b>${esc(myEmail)}</b> આ દુકાનમાં ઉમેરાયો નથી.</p>
-    <p class="hint">દુકાનના માલિકને કહો: મેનુ → “મિત્રો (ઍક્સેસ)” માં આ ઇમેઇલ ઉમેરે. ઉમેરે એટલે આ પાનું આપમેળે ખૂલી જશે.</p>
-    <button class="btn prim" id="gRe">ફરી તપાસો</button><button class="btn ghost" id="gOut">બીજા ખાતાથી લૉગિન કરો</button>`;
-    $('#gOut').addEventListener('click',()=>store.logout());$('#gRe').addEventListener('click',()=>{lockMode=null;if(fb.recheck)fb.recheck()})}
+  if(mode==='autherr'){L.innerHTML=`<h2>જોડાણ ન થયું</h2><p class="hint">ઇન્ટરનેટ તપાસીને ફરી ખોલો. (${esc(authErr)})</p><button class="btn prim" id="rl">ફરી ખોલો</button>`;$('#rl').addEventListener('click',()=>location.reload())}
+  if(mode==='join'){let pre='';try{pre=(new URLSearchParams(location.search).get('j')||'').toUpperCase()}catch(e){}
+    let nm='';try{nm=localStorage.getItem('udhar-name')||''}catch(e){}
+    L.innerHTML=`<h2>દુકાનના હિસાબમાં જોડાઓ</h2>
+    <p class="hint">${pre?'તમારી પાસે આમંત્રણ છે. તમારું નામ લખીને “જોડાઓ” દબાવો.':'દુકાનના માલિકે મોકલેલી લિંક ખોલો, અથવા તેમાંનો કોડ અહીં લખો.'}</p>
+    <form id="jf" class="lockc" style="padding:0">
+    <label for="jName">તમારું નામ</label><input id="jName" autocomplete="name" value="${esc(nm)}" placeholder="દા.ત. રાજેશભાઈ">
+    <label for="jCode">આમંત્રણ કોડ</label><input id="jCode" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(pre)}" placeholder="દા.ત. K7M2QX9P" style="text-transform:uppercase;letter-spacing:.12em;font-weight:700">
+    <div class="err" id="lErr"></div><button class="btn prim" id="jBtn">જોડાઓ</button></form>`;
+    $('#jf').addEventListener('submit',e=>{e.preventDefault();const n=$('#jName').value.trim(),c=$('#jCode').value.replace(/[^A-Za-z0-9]/g,'');
+      if(!n)return lerr('તમારું નામ લખો');if(c.length<8)return lerr('આખો કોડ લખો (8 અક્ષર)');
+      $('#jBtn').disabled=true;lerr('જોડાઈ રહ્યું છે…');try{localStorage.setItem('udhar-name',n)}catch(e){}
+      store.join(c,n).then(()=>{try{history.replaceState(null,'',location.pathname)}catch(e){}})
+        .catch(e=>{console.log(e);$('#jBtn').disabled=false;
+          lerr(/permission/.test(e&&e.code||'')?'આ કોડ ખોટો છે અથવા બદલાઈ ગયો છે — માલિક પાસેથી નવી લિંક માગો':'જોડાણ ન થયું — ઇન્ટરનેટ તપાસો')})});
+    setTimeout(()=>{const f=nm?$('#jCode'):$('#jName');if(f&&!pre)f.focus()},60)}
   if(mode==='open'&&was!=='open')route();
 }
-function renderGis(){const cid=window.UDHAR_CONFIG&&UDHAR_CONFIG.googleClientId;const box=$('#gBtn');if(!cid||!box||!store.loginIdToken)return;
-  const go=()=>{try{google.accounts.id.initialize({client_id:cid,auto_select:false,itp_support:true,use_fedcm_for_button:true,
-      callback:r=>{$('#lErr').textContent='લૉગિન થાય છે…';store.loginIdToken(r.credential).catch(e=>{console.log(e);$('#lErr').textContent='લૉગિન ન થયું ('+(e&&e.code||'')+')'})}});
-    google.accounts.id.renderButton(box,{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with',locale:'gu',width:Math.min(320,Math.max(200,box.clientWidth||300))})}
-    catch(e){console.log(e);box.textContent='Google બટન ન બન્યું'}};
-  if(window.google&&google.accounts&&google.accounts.id)return go();
-  const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=go;
-  sc.onerror=()=>{box.textContent='Google બટન લોડ ન થયું — ઇન્ટરનેટ તપાસો'};document.head.appendChild(sc)}
 function doLock(){confirmBox('લૉગ આઉટ કરવું છે?','ફરી ખોલવા Google થી લૉગિન કરવું પડશે.','હા, લૉગ આઉટ',()=>{showHome();if(store.logout)store.logout();else location.reload()})}
 
 /* ---------- home: all customers + udhaar column ---------- */
@@ -1956,21 +1966,30 @@ function openQR(c){
 $('#qrB').addEventListener('click',()=>{const c=customers.find(v=>v.id===cur);if(c)openQR(c)});
 
 /* ---------- sharing help + trash ---------- */
-function openShare(){const em=(members.emails||[]).slice();
+function openShare(){
+  const link=c=>location.origin+location.pathname+'?j='+c;
+  if(store.kind!=='fb'){open('<h3>મિત્રો</h3><p class="hint">ડેમો મોડમાં મિત્રો ઉમેરી શકાતા નથી.</p><button class="btn ghost" id="cancel">બંધ કરો</button>');return}
+  if(!isOwnerV){open(`<h3>મિત્રો</h3><p>તમે આ દુકાનમાં <b>${esc(myName||'મિત્ર')}</b> નામથી જોડાયેલા છો.</p><p class="hint">મિત્રો ઉમેરવા કે કાઢવાનું કામ ફક્ત માલિક કરી શકે.</p><button class="btn ghost" id="cancel">બંધ કરો</button>`);return}
+  const inv=codes.invite||'',own=codes.owner||'';
+  const wa='https://wa.me/?text='+encodeURIComponent(`${shop()} ના ઉધાર ખાતામાં જોડાવા આ લિંક ખોલો અને તમારું નામ લખો:\n${link(inv)}`);
+  const ms=memberList.slice().sort((a,b)=>(a.role==='owner'?0:1)-(b.role==='owner'?0:1)||(a.joined||0)-(b.joined||0));
   open(`<h3>મિત્રો (ઍક્સેસ)</h3>
-  <p class="hint">અહીં ઉમેરેલા Gmail થી લૉગિન કરનાર દરેક વ્યક્તિ આ દુકાનનો હિસાબ જોઈ અને લખી શકે છે. કોઈ એન્ટ્રી કરે તે બીજાને તરત દેખાય છે.</p>
-  <div class="tl"><span class="dt"><b>${esc(fb&&fb.owner||myEmail)}</b><span>માલિક</span></span></div>
-  ${em.map(e=>`<div class="tl"><span class="dt"><b>${esc(e)}</b><span>મિત્ર</span></span>${isOwnerV?`<button class="btn ghost" data-rm="${esc(e)}" style="height:44px;color:var(--red)">કાઢો</button>`:''}</div>`).join('')}
-  ${isOwnerV?`<label for="mE">મિત્રનો Gmail ઉમેરો</label><input id="mE" type="email" inputmode="email" autocomplete="off" placeholder="દા.ત. mitra@gmail.com"><div class="err" id="err"></div>
-  <div class="two"><button class="btn ghost" id="cancel">બંધ કરો</button><button class="btn prim" id="ok">ઉમેરો</button></div>
-  <p class="hint">પછી મિત્રને વેબસાઇટની લિંક મોકલો: <b>${esc(location.origin+location.pathname)}</b></p>`:'<p class="hint">ફક્ત માલિક મિત્રો ઉમેરી કે કાઢી શકે.</p><button class="btn ghost" id="cancel">બંધ કરો</button>'}`,()=>{
-    const v=$('#mE').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))return $('#err').textContent='સાચો ઇમેઇલ લખો';
-    if(em.includes(v)||v===(fb&&fb.owner))return $('#err').textContent='આ ઇમેઇલ પહેલેથી છે';
-    store.setMembers({owner:fb.owner,emails:em.concat([v])});close();flash(v+' ઉમેરાયા ✓')});
-  shc.querySelectorAll('[data-rm]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.rm;
-    confirmBox('આ મિત્રની ઍક્સેસ કાઢવી છે?',`${esc(v)} હવે હિસાબ જોઈ કે લખી નહીં શકે. તેમણે કરેલી એન્ટ્રી જેમની તેમ રહેશે.`,'હા, કાઢો',()=>{
-      store.setMembers({owner:fb.owner,emails:em.filter(x=>x!==v)});flash(v+' ની ઍક્સેસ કાઢી')})}));
-  if(!store.setMembers)shc.innerHTML='<h3>મિત્રો</h3><p class="hint">ડેમો મોડમાં મિત્રો ઉમેરી શકાતા નથી. Firebase ગોઠવ્યા પછી આ ચાલશે.</p><button class="btn ghost" id="cancel">બંધ કરો</button>'}
+   <p class="hint">આ લિંક જેને મોકલશો તે પોતાનું નામ લખીને હિસાબમાં જોડાઈ શકશે. કોઈ પણ એન્ટ્રી કરે, બધાને તરત દેખાશે.</p>
+   <div class="selc" style="flex-direction:column;align-items:stretch;gap:2px"><span class="hint">મિત્રો માટે આમંત્રણ લિંક</span><b style="word-break:break-all;font-size:15px">${esc(link(inv))}</b></div>
+   <div class="two"><a class="btn bJ" style="display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:16px;padding:0 8px" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp પર મોકલો</a><button class="btn ghost" id="cpInv">લિંક કૉપિ કરો</button></div>
+   <h3 style="margin-top:6px">જોડાયેલા લોકો (${ms.length})</h3>
+   <div>${ms.map(m=>`<div class="tl"><span class="dt"><b>${esc(m.name||'—')}${m.id===me?' (તમે)':''}</b><span>${m.role==='owner'?'માલિક':'મિત્ર'}${m.joined?' · '+esc(dstr(m.joined)):''}</span></span>${m.id!==me?`<button class="btn ghost" data-rm="${esc(m.id)}" style="height:44px;color:var(--red)">કાઢો</button>`:''}</div>`).join('')}</div>
+   <button class="btn ghost" id="newInv">નવી આમંત્રણ લિંક બનાવો (જૂની બંધ થશે)</button>
+   <details><summary class="hint" style="cursor:pointer;padding:8px 0">માલિકની ગુપ્ત લિંક — ફોન બદલો ત્યારે કામ આવે</summary>
+   <p class="hint">આ લિંક કોઈને ન આપો. નવો ફોન લો કે બ્રાઉઝર સાફ થાય ત્યારે આ લિંક ખોલીને ફરી માલિક તરીકે જોડાઈ શકશો. તેને સુરક્ષિત જગ્યાએ સાચવી રાખો.</p>
+   <b style="word-break:break-all;font-size:14px">${esc(link(own))}</b><br><button class="btn ghost" id="cpOwn" style="margin-top:8px">કૉપિ કરો</button></details>
+   <button class="btn ghost" id="cancel">બંધ કરો</button>`);
+  const cp=t=>{(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>flash('કૉપિ થયું ✓')).catch(()=>flash('કૉપિ ન થયું — લિંક પર આંગળી દબાવી રાખીને કૉપિ કરો'))};
+  $('#cpInv').addEventListener('click',()=>cp(link(inv)));$('#cpOwn').addEventListener('click',()=>cp(link(own)));
+  $('#newInv').addEventListener('click',()=>confirmBox('નવી લિંક બનાવવી છે?','જૂની આમંત્રણ લિંક બંધ થઈ જશે. પહેલેથી જોડાયેલા લોકોને કોઈ અસર નહીં થાય.','હા, નવી બનાવો',()=>{store.newInvite().then(()=>setTimeout(openShare,600));flash('નવી લિંક બની ✓')}));
+  shc.querySelectorAll('[data-rm]').forEach(b=>b.addEventListener('click',()=>{const m=memberList.find(x=>x.id===b.dataset.rm);
+    confirmBox('આ વ્યક્તિની ઍક્સેસ કાઢવી છે?',`${esc(m&&m.name||'')} હવે હિસાબ જોઈ કે લખી નહીં શકે. સાથે નવી આમંત્રણ લિંક બનશે, જેથી જૂની લિંકથી ફરી ન જોડાય. તેમણે કરેલી એન્ટ્રી જેમની તેમ રહેશે.`,'હા, કાઢો',()=>{store.removeMember(b.dataset.rm);store.newInvite();flash('ઍક્સેસ કાઢી ✓')})}))
+}
 function openTrash(){const l=trashDocs.slice().sort((a,b)=>b.at-a.at);
   open(`<h3>કાઢી નાખેલું (છેલ્લા ૩૦ દિવસ)</h3>
   <div>${l.length?l.map(t=>`<div class="tl"><span class="dt"><b>${t.kind==='customer'?'ગ્રાહક: '+esc(t.cname):esc(t.cname||'')+' — '+(t.data&&t.data.t==='u'?'ઉધાર':'જમા')+' '+rs(t.data&&t.data.a||0)}</b><span>${esc(dstr(t.at))} · ${esc(t.by===me?'તમે':(t.bn||who(t.by)))}${t.kind==='customer'?' · '+((t.entries||[]).length)+' એન્ટ્રી':''}</span></span><button class="btn ghost" data-rt="${esc(t.id)}" style="height:44px">પાછું લાવો</button></div>`).join(''):'<div class="empty">કંઈ કાઢી નાખ્યું નથી</div>'}</div>
@@ -2000,7 +2019,7 @@ function openSettings(){
   <label for="sUpi">તમારો UPI ID (QR કોડ માટે)</label><input id="sUpi" autocomplete="off" inputmode="email" placeholder="દા.ત. 9876543210@ybl" value="${esc(settings&&settings.upi||'')}">
   <label for="sLim">દરેક ગ્રાહકની ઉધાર મર્યાદા ₹ (ખાલી = મર્યાદા નહીં)</label><input id="sLim" type="number" inputmode="numeric" min="0" value="${+(settings&&settings.defLimit)||''}">
   <label for="sOld">કેટલા દિવસ ચુકવણી ન થાય તો ચેતવણી?</label><input id="sOld" type="number" inputmode="numeric" min="1" value="${oldD()}">
-  <p class="hint">લૉગિન: ${esc(myEmail||'ડેમો')}</p>
+  <label for="sName">તમારું નામ (તમારી એન્ટ્રી પર દેખાય)</label><input id="sName" value="${esc(myName||'')}">
   <div class="err" id="err"></div>
   <div class="two"><button class="btn ghost" id="cancel">રદ કરો</button><button class="btn prim" id="ok">સેવ કરો</button></div>`,async()=>{
     const s=$('#sShop').value.trim(),t=$('#sTpl').value.trim(),np='';
@@ -2008,7 +2027,7 @@ function openSettings(){
     if(np&&!/^\d{4}$/.test(np))return $('#err').textContent='PIN માં 4 આંકડા લખો';
     const up=$('#sUpi').value.trim();if(up&&!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(up))return $('#err').textContent='સાચો UPI ID લખો (દા.ત. 9876543210@ybl)';
     const dl=Math.max(0,Math.round(+$('#sLim').value||0)),od=Math.max(1,Math.round(+$('#sOld').value||30));
-    setMeta({shop:s,tpl:t||DEF_TPL,upi:up,defLimit:dl,oldDays:od});if(np)setPriv({pin:await hp(np)});
+    setMeta({shop:s,tpl:t||DEF_TPL,upi:up,defLimit:dl,oldDays:od});const nm=$('#sName')?$('#sName').value.trim():'';if(nm&&nm!==myName&&store.setMyName){store.setMyName(nm);try{localStorage.setItem('udhar-name',nm)}catch(e){}}if(np)setPriv({pin:await hp(np)});
     document.querySelectorAll('.shopN').forEach(h=>h.textContent=s);document.title=s;close();render();flash('સેટિંગ સેવ થયું')});
 }
 
@@ -2030,7 +2049,7 @@ $('#menuB').addEventListener('click',()=>{const lb=settings&&settings.lastBackup
   ${fsOK?`<button data-m="fs">${document.fullscreenElement?'ફુલ સ્ક્રીન બંધ કરો':'ફુલ સ્ક્રીન'}</button>`:''}
   <button data-m="share">મિત્રો (ઍક્સેસ)<small>કોણ હિસાબ જોઈ/લખી શકે</small></button>
   <button data-m="trash">કાઢી નાખેલું<small>૩૦ દિવસ સુધી પાછું લાવો</small></button>
-  <button data-m="lock">લૉગ આઉટ<small>${esc(myEmail)}</small></button></div>
+  </div>
   <button class="btn ghost" id="cancel">બંધ કરો</button>`);
   shc.querySelector('.menu').addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(!m)return;const k=m.dataset.m;close();
     if(k==='share')openShare();if(k==='trash')openTrash();if(k==='today')openToday();if(k==='month')goMonth();if(k==='backup')openBackup();if(k==='settings')openSettings();if(k==='fs')toggleFs();if(k==='lock')doLock()})});
