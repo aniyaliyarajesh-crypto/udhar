@@ -147,6 +147,35 @@ body{min-height:100dvh}#app{min-height:100dvh}
 .tl{display:flex;gap:10px;align-items:center;padding:10px 4px;border:0;border-bottom:1px solid var(--line);width:100%;background:none;text-align:start;cursor:pointer;color:inherit}
 .tl .dt{flex:1}.tl .dt span{display:block;font-size:14px;color:var(--mute)}
 .ro .dock,.ro #addC,.ro .x,.ro #editC,.ro #qrB{display:none!important}.ro .edt{pointer-events:none}
+.crow .cwide{grid-column:1/-1;background:rgba(242,182,50,.28)}
+.acts3{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:440px){.acts3{grid-template-columns:1fr 1fr}}
+.ab.pdf{background:var(--page);color:var(--ink);border:1.5px solid var(--line)}
+#archB{margin:6px max(5vw,16px) 0;align-self:flex-start}
+.chart{padding:14px max(5vw,16px) 0}
+.chart h3{font-size:15px;margin:0 0 6px;color:var(--mute);font-weight:500}
+.cr{display:grid;grid-template-columns:48px minmax(0,1fr);gap:2px 8px;align-items:center;margin:7px 0}
+.cr .cl{grid-row:span 2;font-size:14px;color:var(--mute)}
+.cb{display:flex;align-items:center;gap:6px;min-width:0}
+.cb i{display:block;height:11px;border-radius:6px;min-width:2px}
+.cb .bu{background:var(--red)}.cb .bj{background:var(--green)}
+.cb em{font-style:normal;font-size:13px;white-space:nowrap;color:var(--mute)}
+.lg{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:4px}.lg i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-inline-end:4px}
+#updBan{border-color:var(--green);background:light-dark(#e9f7ee,#163322)}
+#printArea{display:none}
+@media print{body.printing>*:not(#printArea){display:none!important}body.printing #printArea{display:block}@page{margin:12mm}}
+#printArea{font:13px/1.45 "Hind Vadodara","Noto Sans Gujarati",sans-serif;color:#000;background:#fff}
+#printArea .ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #8e1b1f;padding-bottom:6px;margin-bottom:10px}
+#printArea h1{margin:0;font-size:22px;color:#8e1b1f}#printArea .ph p{margin:0}
+#printArea table{width:100%;border-collapse:collapse;margin-top:6px}
+#printArea th{background:#f2ece6;text-align:left;padding:5px 6px;font-size:12px}
+#printArea td{border-bottom:1px solid #ddd;padding:4px 6px}
+#printArea .n{text-align:right;white-space:nowrap}
+#printArea .pt{display:flex;justify-content:space-between;align-items:center;margin-top:12px;border-top:2px solid #000;padding-top:8px}
+#printArea .pt b{font-size:22px}
+#printArea .pq{text-align:center;font-size:11px}#printArea .pq svg{width:110px;height:110px}
+.menu button{height:auto;min-height:54px;padding:8px 16px;line-height:1.3}.menu small{display:block;margin:2px 0 0}
+@media print{html,body{background:#fff!important}}#printArea{padding:0 4px}
 .note{font-size:13px;color:var(--mute);text-align:center;padding:0 16px 24px}
 .lock{min-height:100vh;display:flex;flex-direction:column}
 .lock .cover{padding-top:48px;padding-bottom:40px;text-align:center}
@@ -173,12 +202,13 @@ body{min-height:100dvh}#app{min-height:100dvh}
       <div class="lab">કુલ બાકી ઉધાર</div>
       <div class="big" id="tot">₹0</div>
       <div class="sub" id="totsub"></div>
-      <div class="crow"><button class="msum" id="tsum"></button><button class="msum" id="msum"></button></div><span class="net" id="net"></span>
+      <div class="crow"><button class="msum" id="tsum"></button><button class="msum" id="msum"></button><button class="msum cwide" id="csum" hidden></button></div><span class="net" id="net"></span>
     </div>
     <div class="bar">
       <input id="q" type="search" placeholder="ગ્રાહક શોધો…" aria-label="ગ્રાહક શોધો (નામ કે નંબર)">
       <button class="btn prim" id="addC">+ ગ્રાહક</button>
     </div>
+    <button class="banner" id="updBan" hidden>નવું વર્ઝન આવ્યું છે — અપડેટ કરવા અહીં દબાવો</button>
     <button class="banner" id="bkBan" hidden></button>
     <div class="tabs" role="tablist">
       <button id="tA" class="on" role="tab">બધા ગ્રાહકો</button>
@@ -207,7 +237,9 @@ body{min-height:100dvh}#app{min-height:100dvh}
       <a id="wa" class="ab wa" href="#" target="_blank" rel="noopener"><small>WhatsApp</small>યાદ કરાવો</a>
       <a id="waS" class="ab wa" href="#" target="_blank" rel="noopener"><small>WhatsApp</small>આખો હિસાબ</a>
       <button id="qrB" class="ab qr"><small>UPI</small>QR કોડ</button>
+      <button id="pdfB" class="ab pdf"><small>PDF / પ્રિન્ટ</small>હિસાબ પત્રક</button>
     </div>
+    <button class="lnk" id="archB" hidden>જૂનો હિસાબ જુઓ (વર્ષ બંધ પહેલાંનો)</button>
     <div class="ent" id="ents"></div>
     <div class="dock">
       <button class="btn bU" id="giveU">ઉધાર આપ્યું</button>
@@ -225,6 +257,7 @@ body{min-height:100dvh}#app{min-height:100dvh}
       <b id="mName"></b>
       <button class="btn ghost" id="mNext" aria-label="આગલો મહિનો">›</button>
     </div>
+    <div class="chart" id="mChart"></div>
     <div class="stats">
       <div><span>આ મહિને ઉધાર આપ્યું</span><b class="r" id="mU">₹0</b></div>
       <div><span>આ મહિને જમા આવ્યું</span><b class="g" id="mJ">₹0</b></div>
@@ -235,6 +268,7 @@ body{min-height:100dvh}#app{min-height:100dvh}
 </div>
 
 <div class="sheet" id="sh" role="dialog" aria-modal="true"><div class="card" id="shc"></div></div>
+<div id="printArea"></div>
 <div class="toast" id="toast"><span id="tmsg"></span><span id="tact"></span></div>
 
 <script>
@@ -1550,6 +1584,19 @@ function localStore(){
   return {kind:'local',sub(f){cb=f;emit()},
     put(col,d){const o=read();(o[col]=o[col]||{})[d.id]=clean(d);write(o);emit()},
     del(col,id){const o=read();if(o[col])delete o[col][id];write(o);emit()},
+    logAct(t,cid){this.put('log',{id:newId('l'),at:Date.now(),by:me,bn:myName,t,cid:cid||null})},
+    listLog(){return Promise.resolve(vals(read().log).sort((a,b)=>b.at-a.at).slice(0,300))},
+    cleanLog(){},
+    listArchive(cid){return Promise.resolve(vals(read().archive).filter(a=>a.cid===cid))},
+    closeYear(cid,name,cut){const c=customers.find(x=>x.id===cid);if(!c)return Promise.resolve(0);const arch=c.entries.filter(e=>e.d<=cut);if(!arch.length)return Promise.resolve(0);
+      const net=Math.round(arch.reduce((x,e)=>x+(e.t==='u'?+e.a:-e.a),0)*100)/100;
+      this.put('archive',{id:cid+'_'+cut+'_0',cid,name,until:cut,at:Date.now(),by:me,k:0,entries:arch});arch.forEach(e=>this.del('entries',e.id));
+      if(net!==0)this.put('entries',{id:'cf_'+cid+'_'+cut,cid,t:net>0?'u':'j',a:Math.abs(net),n:'જૂનો હિસાબ ('+dstr(cut)+' સુધી)',d:cut,by:me,bn:myName,cf:true});
+      return Promise.resolve(arch.length)},
+    listBackups(){return Promise.resolve(vals(read().backups).filter(b=>!b.part).sort((a,b)=>b.at-a.at))},
+    saveBackup(json,info){const id='b'+Date.now();this.put('backups',Object.assign({id,at:Date.now(),by:me,bn:myName,parts:1,data:json},info||{}));return Promise.resolve(id)},
+    readBackup(b){return Promise.resolve(b.data)},
+    delBackup(b){this.del('backups',b.id);return Promise.resolve()},
     putPriv(d){this.put('priv',d)}};
 }
 async function fbStore(){
@@ -1561,7 +1608,7 @@ async function fbStore(){
   fb={AU,FS,auth,db,SHOP};
   let entryCid={},serverIds=new Set(),deletingC=new Set(),chain=Promise.resolve(),cb=null,meUnsub=null,dataUnsubs=[],dataOn=false,retries=0;
   const fail=e=>{console.log('write failed',e);const c=e&&e.code||'';
-    flash(/permission/.test(c)?'તમને ફેરફારની મંજૂરી નથી':'સેવ ન થયું — ઇન્ટરનેટ આવે એટલે ફરી પ્રયત્ન કરો')};
+    flash(/permission/.test(c)?'તમને ફેરફારની મંજૂરી નથી':navigator.onLine===false?'ઇન્ટરનેટ નથી — આ ફેરફાર માટે ઇન્ટરનેટ જોઈએ':'સેવ ન થયું — ફરી પ્રયત્ન કરો')};
   const tx=fn=>{chain=chain.then(()=>FS.runTransaction(db,fn)).catch(fail);return chain};
   const D=(...p)=>FS.doc(db,SHOP+p.join('/'));const Col=c=>FS.collection(db,SHOP+c);
   const cref=id=>D('customers',id);
@@ -1599,6 +1646,22 @@ async function fbStore(){
     setMyName(n){myName=n;FS.setDoc(D('members',me),{name:n},{merge:true}).catch(fail)},
     newInvite(){return FS.setDoc(D('private','codes'),{invite:genCode(8)},{merge:true}).catch(fail)},
     removeMember(uid){return FS.deleteDoc(D('members',uid)).catch(fail)},
+    logAct(text,cid){if(!me)return;FS.setDoc(D('log',newId('l')),clean({at:Date.now(),by:me,bn:myName||'',t:String(text).slice(0,300),cid:cid||null})).catch(e=>console.log('log',e))},
+    async listLog(){const s=await FS.getDocs(FS.query(Col('log'),FS.orderBy('at','desc'),FS.limit(300)));return s.docs.map(d=>Object.assign({id:d.id},d.data()))},
+    cleanLog(){FS.getDocs(FS.query(Col('log'),FS.where('at','<',Date.now()-180*DAY),FS.limit(100))).then(s=>s.docs.forEach(d=>FS.deleteDoc(d.ref).catch(()=>{}))).catch(()=>{})},
+    async listArchive(cid){const s=await FS.getDocs(FS.query(Col('archive'),FS.where('cid','==',cid)));return s.docs.map(d=>Object.assign({id:d.id},d.data()))},
+    closeYear(cid,name,cut){const ref=cref(cid);return FS.runTransaction(db,async t=>{const s=await t.get(ref);if(!s.exists())return 0;const arr=s.data().entries||[];
+      const arch=arr.filter(e=>+e.d<=cut);if(!arch.length)return 0;const keep=arr.filter(e=>+e.d>cut);
+      const net=Math.round(arch.reduce((x,e)=>x+(e.t==='u'?+e.a:-e.a),0)*100)/100;
+      for(let k=0;k*1500<arch.length;k++)t.set(D('archive',cid+'_'+cut+'_'+k),clean({cid,name,until:cut,at:Date.now(),by:me,k,entries:arch.slice(k*1500,(k+1)*1500)}));
+      if(net!==0)keep.push(clean({id:'cf_'+cid+'_'+cut,t:net>0?'u':'j',a:Math.abs(net),n:'જૂનો હિસાબ ('+dstr(cut)+' સુધી)',d:cut,by:me,bn:myName||'',cf:true}));
+      keep.sort((a,b)=>a.d-b.d);t.update(ref,{entries:keep});return arch.length})},
+    async listBackups(){const s=await FS.getDocs(FS.query(Col('backups'),FS.orderBy('at','desc'),FS.limit(40)));return s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(x=>!x.part)},
+    async saveBackup(json,info){const id='b'+Date.now().toString(36),size=300000,parts=Math.max(1,Math.ceil(json.length/size));
+      for(let i=1;i<parts;i++)await FS.setDoc(D('backups',id+'_p'+i),{part:true,of:id,i,data:json.slice(i*size,(i+1)*size)});
+      await FS.setDoc(D('backups',id),clean(Object.assign({at:Date.now(),by:me,bn:myName||'',parts,data:json.slice(0,size)},info||{})));return id},
+    async readBackup(b){let s=b.data||'';for(let i=1;i<(b.parts||1);i++){const d=await FS.getDoc(D('backups',b.id+'_p'+i));s+=d.exists()?d.data().data:''}return s},
+    async delBackup(b){for(let i=1;i<(b.parts||1);i++)await FS.deleteDoc(D('backups',b.id+'_p'+i)).catch(()=>{});await FS.deleteDoc(D('backups',b.id))},
     put(col,d){d=clean(d);
       if(col==='entries'){const ref=cref(d.cid);entryCid[d.id]=d.cid;const e=Object.assign({},d);delete e.cid;
         if(!serverIds.has(d.id)){FS.setDoc(ref,{entries:FS.arrayUnion(e)},{merge:true}).catch(fail);return}
@@ -1699,10 +1762,12 @@ function render(){
   if(!$('#month').hidden)renderMonth();
   net();banner();resolveNames();
   const ms=new Date();ms.setDate(1);ms.setHours(0,0,0,0);let mu=0,mj=0;
-  customers.forEach(c=>(c.entries||[]).forEach(x=>{if(x.d>=ms.getTime()){if(x.t==='u')mu+=+x.a;else mj+=+x.a}}));
+  customers.forEach(c=>(c.entries||[]).forEach(x=>{if(!x.cf&&x.d>=ms.getTime()){if(x.t==='u')mu+=+x.a;else mj+=+x.a}}));
   $('#msum').innerHTML=`<b>આ મહિને ›</b>ઉધાર ${rs(mu)} · જમા ${rs(mj)}`;
-  const ds=dayStart();let tu=0,tj=0;customers.forEach(c=>(c.entries||[]).forEach(x=>{if(x.d>=ds){if(x.t==='u')tu+=+x.a;else tj+=+x.a}}));
+  const ds=dayStart();let tu=0,tj=0;customers.forEach(c=>(c.entries||[]).forEach(x=>{if(!x.cf&&x.d>=ds){if(x.t==='u')tu+=+x.a;else tj+=+x.a}}));
   $('#tsum').innerHTML=`<b>આજે ›</b>ઉધાર ${rs(tu)} · જમા ${rs(tj)}`;
+  const cl=collectList();$('#csum').hidden=!cl.length;if(cl.length)$('#csum').innerHTML=`<b>ઉઘરાણી ›</b>${cl.length} ગ્રાહક ${oldD()}+ દિવસથી બાકી · ${rs(cl.reduce((x,c)=>x+bal(c),0))}`;
+  autoBackup();
 }
 $('#q').addEventListener('input',render);
 function show(v){['home','cust','month'].forEach(x=>$('#'+x).hidden=x!==v);$('#toast').classList.remove('on')}
@@ -1730,7 +1795,7 @@ function renderCust(c){
   $('#cBal').textContent=rs(Math.abs(b));$('#cBal').className='big '+(b>0?'r':b<0?'g':'');
   $('#wa').hidden=b<=0;$('#wa').href=waLink(c.phone,remindText(c));
   $('#waS').hidden=!(c.entries||[]).length;$('#waS').href=waLink(c.phone,statement(c));
-  $('#qrB').hidden=b<=0;
+  $('#qrB').hidden=b<=0;$('#archB').hidden=!(c.entries||[]).some(e=>e.cf);
   const l=limitOf(c);
   $('#cPh').textContent=(ph10(c.phone)?'મોબાઇલ: '+ph10(c.phone):'નંબર નથી (WhatsApp માં નામ પસંદ કરવું પડશે)')+(l?` · મર્યાદા ${rs(l)}`:'');
   $('#cTags').innerHTML=tags(c);
@@ -1778,9 +1843,9 @@ function confirmBox(title,text,okLabel,fn){open(`<h3>${title}</h3><p>${text}</p>
 
 function putEntry(c,e){const i=c.entries.findIndex(x=>x.id===e.id);if(i>=0)c.entries[i]=e;else c.entries.push(e);c.entries.sort((a,b)=>a.d-b.d);store.put('entries',e)}
 function dropEntry(c,e){c.entries=c.entries.filter(x=>x.id!==e.id);store.del('entries',e.id)}
-function askDelEntry(c,i){const en=(c.entries||[])[i];if(!en)return;
+function askDelEntry(c,i){const en=(c.entries||[])[i];if(!en||needNet())return;
   confirmBox('આ એન્ટ્રી કાઢી નાખવી છે?',`${esc(c.name)}: ${en.t==='u'?'ઉધાર':'જમા'} <b>${rs(en.a)}</b>${en.n?' ('+esc(en.n)+')':''} — ${esc(fmtD(en.d))}`,'હા, કાઢી નાખો',()=>{
-    const tid='t_'+en.id;store.put('trash',{id:tid,kind:'entry',cname:c.name,data:en,by:me,bn:myName,at:Date.now()});dropEntry(c,en);render();
+    logAct('એન્ટ્રી કાઢી: '+(en.t==='u'?'ઉધાર ':'જમા ')+rs(en.a)+' — '+c.name+(en.n?' ('+en.n+')':''),c.id);const tid='t_'+en.id;store.put('trash',{id:tid,kind:'entry',cname:c.name,data:en,by:me,bn:myName,at:Date.now()});dropEntry(c,en);render();
     flash('એન્ટ્રી કાઢી નાખી',{undo:()=>{const k=customers.find(v=>v.id===c.id);if(k){putEntry(k,en);store.del('trash',tid);render()}}})})}
 $('#ents').addEventListener('click',e=>{const c=customers.find(v=>v.id===cur);if(!c)return;
   const x=e.target.closest('.x');if(x){askDelEntry(c,+x.dataset.i);return}
@@ -1800,12 +1865,12 @@ function custForm(c){
     if(customers.some(x=>x!==c&&x.name.trim().toLowerCase()===name.toLowerCase()))return $('#err').textContent='આ નામનો ગ્રાહક પહેલેથી છે';
     const limit=Math.max(0,Math.round(+$('#fL').value||0));
     const n=c?Object.assign(c,{name,phone,limit}):{id:newId('c'),name,phone,limit,entries:[],created:Date.now(),by:me};
-    if(!c)customers.push(n);store.put('customers',custDoc(n));close();if(!c)openCust(n.id);else render()});
+    if(!c)customers.push(n);store.put('customers',custDoc(n));logAct((c?'ગ્રાહક સુધાર્યા: ':'નવો ગ્રાહક: ')+name,n.id);close();if(!c)openCust(n.id);else render()});
 }
 function askDelCust(){const c=customers.find(v=>v.id===cur);if(!c)return;
   confirmBox(`${esc(c.name)} ને કાઢી નાખવા છે?`,`તેમનો બધો હિસાબ (${(c.entries||[]).length} એન્ટ્રી, બાકી ${rs(Math.max(0,bal(c)))}) પણ કાઢી નખાશે. ભૂલ થાય તો ૩૦ દિવસ સુધી મેનુ → “કાઢી નાખેલું” માંથી પાછું લાવી શકાશે.`,'હા, કાઢી નાખો',()=>{
     store.put('trash',{id:'t_'+c.id,kind:'customer',cname:c.name,data:custDoc(c),entries:c.entries.slice(),by:me,bn:myName,at:Date.now()});
-    store.del('customers',c.id);c.entries.forEach(e=>store.del('entries',e.id));
+    logAct('ગ્રાહક કાઢ્યા: '+c.name+' (બાકી '+rs(Math.max(0,bal(c)))+')',c.id);store.del('customers',c.id);c.entries.forEach(e=>store.del('entries',e.id));
     customers=customers.filter(v=>v.id!==c.id);showHome();render();flash(c.name+' ને કાઢી નાખ્યા')})}
 $('#addC').addEventListener('click',()=>custForm(null));
 $('#editC').addEventListener('click',()=>custForm(customers.find(v=>v.id===cur)));
@@ -1864,7 +1929,7 @@ function saveEntry(F){
   if(!c)return $('#err').textContent='ગ્રાહક પસંદ કરો';
   const dv=$('#fD').value,today=dIso(Date.now());
   if(dv&&dv>today)return $('#err').textContent='આગળની તારીખ ન ચાલે';
-  const e0=F.ei!=null?c.entries[F.ei]:null;
+  const e0=F.ei!=null?c.entries[F.ei]:null;if(e0&&needNet())return;
   let d;if(e0){const t0=new Date(e0.d);d=dv&&dv!==dIso(e0.d)?new Date(dv+'T'+String(t0.getHours()).padStart(2,'0')+':'+String(t0.getMinutes()).padStart(2,'0')).getTime():e0.d}
   else d=!dv||dv===today?Date.now():new Date(dv+'T12:00').getTime();
   const amt=Math.round(a*100)/100,n=$('#fN').value.trim();
@@ -1874,7 +1939,7 @@ function saveEntry(F){
     $('#err').textContent=`⚠ ${c.name} ની ઉધાર મર્યાદા ${rs(lim)} છે. આ એન્ટ્રી પછી બાકી ${rs(after)} થશે. છતાં લખવું હોય તો “છતાં સેવ કરો” દબાવો.`;return}
   const entry=e0?Object.assign({},e0,{t:F.t,a:amt,n,d,m:Date.now(),mb:me,mbn:myName}):{id:newId('e'),cid:c.id,t:F.t,a:amt,n,d,by:me,bn:myName};
   if(isNew){customers.push(c);store.put('customers',custDoc(c))}
-  putEntry(c,entry);close();render();
+  putEntry(c,entry);logAct((e0?'સુધારો: ':'')+(F.t==='u'?'ઉધાર ':'જમા ')+rs(amt)+' — '+c.name+(n?' ('+n+')':'')+(e0&&+e0.a!==amt?' (પહેલાં '+rs(e0.a)+')':''),c.id);close();render();
   if(e0)return flash('એન્ટ્રી સુધારી ✓');
   const b=bal(c),u=F.t==='u';
   const msg=u?`નમસ્તે ${c.name},\n${shop()} માં ${dv&&dv!==today?dstr(d)+' ના':'આજે'} ${rs(amt)} નું ઉધાર લખ્યું${n?' ('+n+')':''}.\nકુલ બાકી: ${rs(Math.max(0,b))}${upiLine()}\nઆભાર 🙏`
@@ -1957,7 +2022,7 @@ function openQR(c){
     <div class="err" id="err"></div>
     <div class="two"><button class="btn ghost" id="cancel">બંધ કરો</button><button class="btn bJ" id="ok">પૈસા મળ્યા ✓</button></div>`,()=>{
       const a=Math.round((+$('#qA').value||0)*100)/100;if(!(a>0))return $('#err').textContent='સાચી રકમ લખો';
-      putEntry(c,{id:newId('e'),cid:c.id,t:'j',a,n:'UPI',d:Date.now(),by:me,bn:myName});close();render();
+      putEntry(c,{id:newId('e'),cid:c.id,t:'j',a,n:'UPI',d:Date.now(),by:me,bn:myName});logAct('જમા (UPI) '+rs(a)+' — '+c.name,c.id);close();render();
       const nb=bal(c);flash(`${c.name}: જમા ${rs(a)} (UPI) સેવ થયું`,{href:waLink(c.phone,`નમસ્તે ${c.name},\n${shop()} માં આપના ${rs(a)} UPI થી મળ્યા. આભાર 🙏\n${nb>0?'હવે બાકી: '+rs(nb):'આપનો હિસાબ પૂરો થયો.'}`)})});
   const draw=()=>{const a=+$('#qA').value;const box=$('#qrBox');if(!box)return;
     try{box.innerHTML=a>0?qrSvg(upiURL(a,c.name+' ઉધાર')):'<p class="hint">રકમ લખો</p>'}catch(e){box.innerHTML='<p class="hint">QR ન બન્યો — UPI ID થી ચૂકવવા કહો</p>'}};
@@ -1988,16 +2053,16 @@ function openShare(){
   $('#cpInv').addEventListener('click',()=>cp(link(inv)));$('#cpOwn').addEventListener('click',()=>cp(link(own)));
   $('#newInv').addEventListener('click',()=>confirmBox('નવી લિંક બનાવવી છે?','જૂની આમંત્રણ લિંક બંધ થઈ જશે. પહેલેથી જોડાયેલા લોકોને કોઈ અસર નહીં થાય.','હા, નવી બનાવો',()=>{store.newInvite().then(()=>setTimeout(openShare,600));flash('નવી લિંક બની ✓')}));
   shc.querySelectorAll('[data-rm]').forEach(b=>b.addEventListener('click',()=>{const m=memberList.find(x=>x.id===b.dataset.rm);
-    confirmBox('આ વ્યક્તિની ઍક્સેસ કાઢવી છે?',`${esc(m&&m.name||'')} હવે હિસાબ જોઈ કે લખી નહીં શકે. સાથે નવી આમંત્રણ લિંક બનશે, જેથી જૂની લિંકથી ફરી ન જોડાય. તેમણે કરેલી એન્ટ્રી જેમની તેમ રહેશે.`,'હા, કાઢો',()=>{store.removeMember(b.dataset.rm);store.newInvite();flash('ઍક્સેસ કાઢી ✓')})}))
+    confirmBox('આ વ્યક્તિની ઍક્સેસ કાઢવી છે?',`${esc(m&&m.name||'')} હવે હિસાબ જોઈ કે લખી નહીં શકે. સાથે નવી આમંત્રણ લિંક બનશે, જેથી જૂની લિંકથી ફરી ન જોડાય. તેમણે કરેલી એન્ટ્રી જેમની તેમ રહેશે.`,'હા, કાઢો',()=>{logAct('ઍક્સેસ કાઢી: '+(m&&m.name||''));store.removeMember(b.dataset.rm);store.newInvite();flash('ઍક્સેસ કાઢી ✓')})}))
 }
 function openTrash(){const l=trashDocs.slice().sort((a,b)=>b.at-a.at);
   open(`<h3>કાઢી નાખેલું (છેલ્લા ૩૦ દિવસ)</h3>
   <div>${l.length?l.map(t=>`<div class="tl"><span class="dt"><b>${t.kind==='customer'?'ગ્રાહક: '+esc(t.cname):esc(t.cname||'')+' — '+(t.data&&t.data.t==='u'?'ઉધાર':'જમા')+' '+rs(t.data&&t.data.a||0)}</b><span>${esc(dstr(t.at))} · ${esc(t.by===me?'તમે':(t.bn||who(t.by)))}${t.kind==='customer'?' · '+((t.entries||[]).length)+' એન્ટ્રી':''}</span></span><button class="btn ghost" data-rt="${esc(t.id)}" style="height:44px">પાછું લાવો</button></div>`).join(''):'<div class="empty">કંઈ કાઢી નાખ્યું નથી</div>'}</div>
   <button class="btn ghost" id="cancel">બંધ કરો</button>`);
-  shc.querySelectorAll('[data-rt]').forEach(b=>b.addEventListener('click',()=>{const t=trashDocs.find(x=>x.id===b.dataset.rt);if(!t)return;
+  shc.querySelectorAll('[data-rt]').forEach(b=>b.addEventListener('click',()=>{const t=trashDocs.find(x=>x.id===b.dataset.rt);if(!t||needNet())return;
     if(t.kind==='customer'){const c=Object.assign({},t.data,{entries:[]});if(!customers.some(x=>x.id===c.id))customers.push(c);store.put('customers',custDoc(c));(t.entries||[]).forEach(e=>putEntry(customers.find(x=>x.id===c.id),e))}
     else{let c=customers.find(x=>x.id===t.data.cid);if(!c)return flash('પહેલાં ગ્રાહકને પાછા લાવો');putEntry(c,t.data)}
-    store.del('trash',t.id);trashDocs=trashDocs.filter(x=>x.id!==t.id);close();render();flash('પાછું આવી ગયું ✓')}))}
+    logAct('કાઢેલું પાછું લાવ્યા: '+(t.cname||''));store.del('trash',t.id);trashDocs=trashDocs.filter(x=>x.id!==t.id);close();render();flash('પાછું આવી ગયું ✓')}))}
 
 /* ---------- today ---------- */
 function openToday(){const ds=dayStart();const l=[];
@@ -2027,7 +2092,7 @@ function openSettings(){
     if(np&&!/^\d{4}$/.test(np))return $('#err').textContent='PIN માં 4 આંકડા લખો';
     const up=$('#sUpi').value.trim();if(up&&!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(up))return $('#err').textContent='સાચો UPI ID લખો (દા.ત. 9876543210@ybl)';
     const dl=Math.max(0,Math.round(+$('#sLim').value||0)),od=Math.max(1,Math.round(+$('#sOld').value||30));
-    setMeta({shop:s,tpl:t||DEF_TPL,upi:up,defLimit:dl,oldDays:od});const nm=$('#sName')?$('#sName').value.trim():'';if(nm&&nm!==myName&&store.setMyName){store.setMyName(nm);try{localStorage.setItem('udhar-name',nm)}catch(e){}}if(np)setPriv({pin:await hp(np)});
+    logAct('સેટિંગ બદલ્યું'+(((settings&&settings.upi)||'')!==up?' — UPI: '+(up||'કાઢ્યો'):''));setMeta({shop:s,tpl:t||DEF_TPL,upi:up,defLimit:dl,oldDays:od});const nm=$('#sName')?$('#sName').value.trim():'';if(nm&&nm!==myName&&store.setMyName){store.setMyName(nm);try{localStorage.setItem('udhar-name',nm)}catch(e){}}if(np)setPriv({pin:await hp(np)});
     document.querySelectorAll('.shopN').forEach(h=>h.textContent=s);document.title=s;close();render();flash('સેટિંગ સેવ થયું')});
 }
 
@@ -2040,67 +2105,172 @@ addEventListener('online',()=>{net();flash('ઇન્ટરનેટ ચાલ�
 /* ---------- full screen ---------- */
 const fsOK=!!document.fullscreenEnabled;
 function toggleFs(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>flash('આ ફોનમાં ફુલ સ્ક્રીન ચાલતી નથી'))}
-$('#menuB').addEventListener('click',()=>{const lb=settings&&settings.lastBackup;
+function isBig(){try{return localStorage.getItem('udhar-big')==='1'}catch(e){return false}}
+function applyBig(){document.documentElement.style.zoom=isBig()?'1.15':''}
+function toggleBig(){try{localStorage.setItem('udhar-big',isBig()?'0':'1')}catch(e){}applyBig();flash(isBig()?'અક્ષર મોટા કર્યા ✓':'અક્ષર સામાન્ય કર્યા ✓')}
+applyBig();
+$('#menuB').addEventListener('click',()=>{const cl=collectList().length,own=isOwnerV||store.kind!=='fb';
   open(`<h3>મેનુ</h3><div class="menu">
+  <button data-m="collect">ઉઘરાણી<small>${cl?cl+' ગ્રાહક — '+oldD()+'+ દિવસથી ચુકવણી નથી':'કોઈ જૂનું બાકી નથી'}</small></button>
   <button data-m="today">આજનો હિસાબ</button>
-  <button data-m="month">મહિનાનો હિસાબ</button>
-  <button data-m="backup">બેકઅપ<small>${lb?'છેલ્લું: '+esc(dstr(lb)):'હજી લીધું નથી'}</small></button>
-  <button data-m="settings">સેટિંગ<small>દુકાન, UPI, મર્યાદા, PIN</small></button>
-  ${fsOK?`<button data-m="fs">${document.fullscreenElement?'ફુલ સ્ક્રીન બંધ કરો':'ફુલ સ્ક્રીન'}</button>`:''}
+  <button data-m="month">મહિનાનો હિસાબ<small>ગ્રાફ સાથે</small></button>
+  <button data-m="backup">બેકઅપ<small>ઓટો બેકઅપ ચાલુ છે</small></button>
+  <button data-m="settings">સેટિંગ<small>દુકાન, UPI, મર્યાદા, તમારું નામ</small></button>
   <button data-m="share">મિત્રો (ઍક્સેસ)<small>કોણ હિસાબ જોઈ/લખી શકે</small></button>
+  ${own?'<button data-m="log">પ્રવૃત્તિ<small>કોણે શું કર્યું — ફક્ત માલિકને દેખાય</small></button>':''}
   <button data-m="trash">કાઢી નાખેલું<small>૩૦ દિવસ સુધી પાછું લાવો</small></button>
+  ${own?'<button data-m="year">વર્ષ બંધ કરો<small>જૂનો હિસાબ સમેટો — એપ ઝડપી રહે</small></button>':''}
+  <button data-m="font">${isBig()?'અક્ષર સામાન્ય કરો':'અક્ષર મોટા કરો'}</button>
+  ${fsOK?`<button data-m="fs">${document.fullscreenElement?'ફુલ સ્ક્રીન બંધ કરો':'ફુલ સ્ક્રીન'}</button>`:''}
   </div>
   <button class="btn ghost" id="cancel">બંધ કરો</button>`);
   shc.querySelector('.menu').addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(!m)return;const k=m.dataset.m;close();
-    if(k==='share')openShare();if(k==='trash')openTrash();if(k==='today')openToday();if(k==='month')goMonth();if(k==='backup')openBackup();if(k==='settings')openSettings();if(k==='fs')toggleFs();if(k==='lock')doLock()})});
+    if(k==='collect')openCollect();if(k==='log')openLog();if(k==='year')openYearClose();if(k==='font')toggleBig();
+    if(k==='share')openShare();if(k==='trash')openTrash();if(k==='today')openToday();if(k==='month')goMonth();if(k==='backup')openBackup();if(k==='settings')openSettings();if(k==='fs')toggleFs()})});
+
+/* ---------- offline guard + activity log ---------- */
+function needNet(){if(store&&store.kind==='fb'&&navigator.onLine===false){flash('આ કામ માટે ઇન્ટરનેટ જોઈએ — નવી એન્ટ્રી નેટ વગર પણ થાય છે');return true}return false}
+function logAct(t,cid){try{if(store&&store.logAct)store.logAct(t,cid)}catch(e){}}
+async function openLog(){open('<h3>પ્રવૃત્તિ — કોણે શું કર્યું</h3><p class="hint" id="lgH">લોડ થાય છે…</p><button class="btn ghost" id="cancel">બંધ કરો</button>');
+  let l=[];try{l=await store.listLog()}catch(e){const h=$('#lgH');if(h)h.textContent=navigator.onLine===false?'ઇન્ટરનેટ જોઈએ':'લોડ ન થયું';return}
+  if(!$('#lgH'))return;
+  shc.innerHTML=`<h3>પ્રવૃત્તિ — કોણે શું કર્યું</h3><p class="hint">છેલ્લા ૬ મહિનાની નોંધ. આ ફક્ત માલિકને દેખાય છે અને કોઈ તેને બદલી શકતું નથી.</p>
+    <input id="lgQ" placeholder="નામ કે ગ્રાહક શોધો…" autocomplete="off"><div id="lgL"></div><button class="btn ghost" id="cancel">બંધ કરો</button>`;
+  const paint=()=>{const q=$('#lgQ').value.trim().toLowerCase();const f=l.filter(x=>!q||String(x.t).toLowerCase().includes(q)||String(x.bn||'').toLowerCase().includes(q));
+    $('#lgL').innerHTML=f.length?f.map(x=>`<div class="tl"><span class="dt"><b>${esc(x.t)}</b><span>${esc(x.by===me?'તમે':(x.bn||'મિત્ર'))} · ${esc(fmtD(x.at))}</span></span></div>`).join(''):'<div class="empty">કોઈ નોંધ નથી</div>'};
+  paint();$('#lgQ').addEventListener('input',paint)}
+
+/* ---------- collection (ઉઘરાણી) ---------- */
+function collectList(){return customers.filter(c=>bal(c)>0&&ageDays(c)>=oldD()).sort((a,b)=>ageDays(b)-ageDays(a)||bal(b)-bal(a))}
+function openCollect(){const l=collectList();const tot=l.reduce((s,c)=>s+bal(c),0);
+  open(`<h3>ઉઘરાણી — ${oldD()}+ દિવસથી ચુકવણી નથી</h3>
+  <p class="hint">${l.length?`${l.length} ગ્રાહક · કુલ <b class="r">${rs(tot)}</b> બાકી. સૌથી જૂના પહેલાં. દરેકને WhatsApp કે ફોન કરો.`:'અત્યારે કોઈ જૂનું બાકી નથી 👍'}</p>
+  <div>${l.map(c=>{const ph=ph10(c.phone);return `<div class="tl"><button class="dt" data-oc="${esc(c.id)}" style="background:none;border:0;text-align:start;padding:0;cursor:pointer;color:inherit;font:inherit"><b>${esc(c.name)}</b><span>${ageDays(c)} દિવસ · બાકી <b class="r">${rs(bal(c))}</b></span></button>
+    <a class="wab" style="width:70px;min-height:44px" href="${esc(waLink(c.phone,remindText(c)))}" target="_blank" rel="noopener">WhatsApp</a>${ph?`<a class="wab" style="width:52px;min-height:44px;background:var(--cover)" href="tel:+91${ph}">ફોન</a>`:''}</div>`}).join('')}</div>
+  <button class="btn ghost" id="cancel">બંધ કરો</button>`)}
+
+/* ---------- year close (archive old entries) ---------- */
+function openYearClose(){if(needNet())return;
+  const now=new Date();let def=new Date(now.getFullYear(),2,31,23,59,59);if(def>now)def=new Date(now.getFullYear()-1,2,31,23,59,59);
+  open(`<h3>વર્ષ બંધ કરો — જૂનો હિસાબ સમેટો</h3>
+  <p class="hint">પસંદ કરેલી તારીખ સુધીની બધી એન્ટ્રી “જૂના હિસાબ” માં સચવાઈ જશે, અને દરેક ગ્રાહકનું ત્યાં સુધીનું બાકી એક જ એન્ટ્રી (“જૂનો હિસાબ”) તરીકે આગળ આવશે. <b>કુલ બાકી બદલાતું નથી.</b> જૂની એન્ટ્રી ગ્રાહકના પાના પર “જૂનો હિસાબ જુઓ” માં કાયમ જોઈ શકાશે. એપ ઝડપી રહે તે માટે વર્ષમાં એક વાર (દા.ત. ૩૧ માર્ચ) કરવું.</p>
+  <label for="yD">આ તારીખ સુધીની એન્ટ્રી સમેટો</label><input id="yD" type="date" value="${dIso(def)}" max="${dIso(Date.now()-DAY)}">
+  <div class="hint" id="yInfo"></div><div class="err" id="err"></div>
+  <div class="two"><button class="btn ghost" id="cancel">રદ કરો</button><button class="btn prim" id="ok">આગળ વધો</button></div>`,()=>{
+    const v=$('#yD').value;if(!v)return $('#err').textContent='તારીખ પસંદ કરો';
+    const cut=new Date(v+'T23:59:59').getTime();if(cut>=Date.now())return $('#err').textContent='આજ પહેલાંની તારીખ પસંદ કરો';
+    const cs=customers.filter(c=>c.entries.some(e=>e.d<=cut));const n=cs.reduce((s,c)=>s+c.entries.filter(e=>e.d<=cut).length,0);
+    if(!n)return $('#err').textContent='આ તારીખ સુધી કોઈ એન્ટ્રી નથી';
+    confirmBox('જૂનો હિસાબ સમેટવો છે?',`${dstr(cut)} સુધીની ${n} એન્ટ્રી (${cs.length} ગ્રાહક) “જૂના હિસાબ” માં જશે. કુલ બાકી એટલું જ રહેશે. પહેલાં આપમેળે બેકઅપ લેવાશે.`,'હા, સમેટો',async()=>{
+      if(needNet())return;flash('બેકઅપ લઈને સમેટાઈ રહ્યું છે… એપ બંધ ન કરો');
+      try{await store.saveBackup(backupJson(),{n:customers.length,why:'year'})}catch(e){return flash('બેકઅપ ન થયું — ઇન્ટરનેટ તપાસો')}
+      let done=0,fail=0;for(const c of cs){try{done+=await store.closeYear(c.id,c.name,cut)}catch(e){console.log(e);fail++}}
+      logAct(`વર્ષ બંધ: ${dstr(cut)} સુધીની ${done} એન્ટ્રી સમેટી`);
+      flash(fail?`${fail} ગ્રાહકમાં ભૂલ — ફરી પ્રયત્ન કરો`:`${done} એન્ટ્રી સમેટાઈ ગઈ ✓`)})});
+  const info=()=>{const v=$('#yD')&&$('#yD').value;if(!v)return;const cut=new Date(v+'T23:59:59').getTime();
+    const n=customers.reduce((s,c)=>s+c.entries.filter(e=>e.d<=cut).length,0);$('#yInfo').textContent=`આ તારીખ સુધી ${n} એન્ટ્રી છે.`};
+  info();$('#yD').addEventListener('input',info)}
+async function openArchive(c){open(`<h3>જૂનો હિસાબ — ${esc(c.name)}</h3><p class="hint" id="arH">લોડ થાય છે…</p><button class="btn ghost" id="cancel">બંધ કરો</button>`);
+  let l=[];try{l=await store.listArchive(c.id)}catch(e){const h=$('#arH');if(h)h.textContent='લોડ ન થયું — ઇન્ટરનેટ તપાસો';return}
+  if(!$('#arH'))return;
+  const es=l.flatMap(a=>a.entries||[]).sort((a,b)=>b.d-a.d);
+  $('#arH').outerHTML=`<p class="hint">${es.length} જૂની એન્ટ્રી</p><div>${es.map(e=>`<div class="tl"><span class="dt"><b class="${e.t==='u'?'r':'g'}">${e.t==='u'?'ઉધાર':'જમા'} ${rs(e.a)}</b><span>${e.n?esc(e.n)+' · ':''}${esc(fmtD(e.d))}</span></span></div>`).join('')||'<div class="empty">કોઈ જૂની એન્ટ્રી નથી</div>'}</div>`}
+$('#archB').addEventListener('click',()=>{const c=customers.find(v=>v.id===cur);if(c)openArchive(c)});
+
+/* ---------- PDF / print statement ---------- */
+function printStatement(c){const es=(c.entries||[]).slice().sort((a,b)=>a.d-b.d);let run=0;
+  const rows=es.map(e=>{run+=e.t==='u'?+e.a:-e.a;return `<tr><td>${esc(new Date(e.d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}))}</td><td>${esc(e.cf?e.n:(e.n||(e.t==='u'?'ઉધાર':'જમા')))}</td><td class="n">${e.t==='u'?rs(e.a):''}</td><td class="n">${e.t==='j'?rs(e.a):''}</td><td class="n">${rs(run)}</td></tr>`}).join('');
+  const b=bal(c);let qr='';if(settings&&settings.upi&&b>0){try{qr=qrSvg(upiURL(b,c.name+' ઉધાર'))}catch(e){}}
+  $('#printArea').innerHTML=`<div class="ph"><div><h1>${esc(shop())}</h1><p>ઉધાર ખાતાનું પત્રક</p></div><div>તારીખ: ${esc(dstr(Date.now()))}</div></div>
+  <p><b>ગ્રાહક:</b> ${esc(c.name)}${ph10(c.phone)?' · '+esc(ph10(c.phone)):''}</p>
+  <table><thead><tr><th>તારીખ</th><th>વિગત</th><th class="n">ઉધાર</th><th class="n">જમા</th><th class="n">બાકી</th></tr></thead><tbody>${rows||'<tr><td colspan="5">કોઈ એન્ટ્રી નથી</td></tr>'}</tbody></table>
+  <div class="pt"><div><div>કુલ બાકી</div><b>${rs(Math.max(0,b))}</b>${b<0?`<div>એડવાન્સ જમા: ${rs(-b)}</div>`:''}</div>${qr?`<div class="pq">${qr}<div>UPI: ${esc(settings.upi)}</div></div>`:''}</div>`;
+  document.body.classList.add('printing');const done=()=>{document.body.classList.remove('printing');removeEventListener('afterprint',done)};addEventListener('afterprint',done);
+  setTimeout(()=>{try{window.print()}catch(e){done();flash('પ્રિન્ટ ન થયું')}},200)}
+$('#pdfB').addEventListener('click',()=>{const c=customers.find(v=>v.id===cur);if(c)printStatement(c)});
 
 /* ---------- backup / restore ---------- */
 const dstr=ms=>new Date(ms).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
-function banner(){const b=$('#bkBan');const lb=settings&&settings.lastBackup;
-  const due=customers.length>0&&(!lb||Date.now()-lb>7*864e5);b.hidden=!due;
-  if(due)b.textContent=lb?`છેલ્લું બેકઅપ ${dstr(lb)} — નવું બેકઅપ લેવા અહીં દબાવો`:'હજી બેકઅપ લીધું નથી — સલામતી માટે અહીં દબાવીને બેકઅપ લો'}
-$('#bkBan').addEventListener('click',()=>openBackup());
+function banner(){const b=$('#bkBan');const lb=settings&&settings.lastBackup;const own=isOwnerV||store.kind!=='fb';
+  const big=own&&customers.some(c=>(c.entries||[]).length>2500);
+  const due=own&&customers.length>0&&(!lb||Date.now()-lb>30*DAY);b.hidden=!(big||due);b.dataset.k=big?'y':'b';
+  if(big)b.textContent='એક ગ્રાહકની ઘણી એન્ટ્રી થઈ ગઈ છે — એપ ઝડપી રાખવા અહીં દબાવીને “વર્ષ બંધ” કરો';
+  else if(due)b.textContent=lb?`છેલ્લી બેકઅપ ફાઇલ ${dstr(lb)} — આ મહિનાની ફાઇલ WhatsApp/Drive માં મોકલવા અહીં દબાવો`:'બેકઅપ ફાઇલ WhatsApp/Drive માં મોકલી રાખો — અહીં દબાવો'}
+$('#bkBan').addEventListener('click',()=>$('#bkBan').dataset.k==='y'?openYearClose():openBackup());
 async function saveFile(name,text){
-  let d=null;try{d=window.claude?await claude.use('downloads'):null}catch(e){d=null}
-  if(d){await d.save({filename:name,data:text});return}
   const u=URL.createObjectURL(new Blob([text],{type:name.endsWith('.csv')?'text/csv':'application/json'}));
   const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function stamp(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function openBackup(){const lb=settings&&settings.lastBackup;
+const backupJson=()=>JSON.stringify({app:'udhar-khata',version:3,shop:shop(),tpl:settings&&settings.tpl,upi:settings&&settings.upi||'',defLimit:settings&&settings.defLimit||0,oldDays:oldD(),exported:Date.now(),customers});
+const canShareFiles=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.json',{type:'application/json'})]}))}catch(e){return false}};
+function openBackup(){const lb=settings&&settings.lastBackup,sharing=canShareFiles();
   open(`<h3>બેકઅપ (સલામતી માટે નકલ)</h3>
-  <p class="hint">${lb?'છેલ્લું બેકઅપ: '+esc(dstr(lb)):'હજી બેકઅપ લીધું નથી.'} અઠવાડિયે એક વાર બેકઅપ ફાઇલ ડાઉનલોડ કરીને ફોનમાં કે Google Drive માં રાખો. ક્યારેય હિસાબ ખોવાય તો આ ફાઇલથી પાછો આવી જશે.</p>
-  <button class="btn prim" id="bkJ">આખા હિસાબનું બેકઅપ ડાઉનલોડ કરો</button>
-  <button class="btn ghost" id="bkC">બાકી ઉધારનું લિસ્ટ (Excel માં ખૂલે તેવું)</button>
+  <div class="selc" style="flex-direction:column;align-items:stretch;gap:2px"><b style="font-size:16px">☁ ઓટો બેકઅપ ચાલુ છે</b><span>દરરોજ એક નકલ આપમેળે સર્વર પર સચવાય છે (છેલ્લી ૧૪ રહે છે)${meta.lastAuto?'. છેલ્લી: '+esc(fmtD(meta.lastAuto)):''}.</span></div>
+  ${isOwnerV||store.kind!=='fb'?'<button class="btn ghost" id="bkAuto">ઓટો બેકઅપ જુઓ / પાછું લાવો</button>':''}
+  <p class="hint">${lb?'છેલ્લી ફાઇલ: '+esc(dstr(lb))+'. ':''}મહિને એક વાર બેકઅપ ફાઇલ પોતાને WhatsApp કે Google Drive માં મોકલી રાખો — કોઈ પણ મુશ્કેલીમાં તેનાથી આખો હિસાબ પાછો આવી જશે.</p>
+  ${sharing?'<button class="btn prim" id="bkS">બેકઅપ ફાઇલ WhatsApp / Drive માં મોકલો</button>':''}
+  <button class="btn ${sharing?'ghost':'prim'}" id="bkJ">બેકઅપ ફાઇલ ડાઉનલોડ કરો</button>
+  <button class="btn ghost" id="bkC">બાકી ઉધારનું લિસ્ટ (Excel)</button>
   <label class="btn ghost" for="bkF" style="display:flex;align-items:center;justify-content:center">બેકઅપ ફાઇલથી હિસાબ પાછો લાવો</label>
   <input type="file" id="bkF" accept=".json,application/json" hidden>
   <div class="err" id="err"></div>
   <button class="btn ghost" id="cancel">બંધ કરો</button>`);
+  const fn=()=>`udhar-backup-${stamp()}.json`;
+  if($('#bkS'))$('#bkS').addEventListener('click',()=>{const f=new File([backupJson()],fn(),{type:'application/json'});
+    navigator.share({files:[f],title:shop()+' — બેકઅપ',text:shop()+' — ઉધાર ખાતાનું બેકઅપ ('+dstr(Date.now())+')'})
+      .then(()=>{setPriv({lastBackup:Date.now()});close();render();flash('બેકઅપ મોકલ્યું ✓')})
+      .catch(e=>{if(e&&e.name==='AbortError')return;$('#err').textContent='મોકલી ન શકાયું — “ડાઉનલોડ” દબાવો'})});
+  if($('#bkAuto'))$('#bkAuto').addEventListener('click',openAutoList);
   $('#bkJ').addEventListener('click',async()=>{
-    const data=JSON.stringify({app:'udhar-khata',version:3,shop:shop(),tpl:settings&&settings.tpl,upi:settings&&settings.upi||'',defLimit:settings&&settings.defLimit||0,oldDays:oldD(),exported:Date.now(),customers},null,1);
-    try{await saveFile(`udhar-backup-${stamp()}.json`,data);setPriv({lastBackup:Date.now()});close();render();flash('બેકઅપ ડાઉનલોડ થયું ✓')}
-    catch(e){$('#err').textContent='ડાઉનલોડ ન થયું. ફરી દબાવો; પૂછે તો “Allow/મંજૂરી” આપો.'}});
+    try{await saveFile(fn(),backupJson());setPriv({lastBackup:Date.now()});close();render();flash('બેકઅપ ડાઉનલોડ થયું ✓')}
+    catch(e){$('#err').textContent='ડાઉનલોડ ન થયું — ફરી દબાવો'}});
   $('#bkC').addEventListener('click',async()=>{
     const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
     const rows=[['નામ','મોબાઇલ','બાકી ઉધાર (₹)','છેલ્લી એન્ટ્રી']].concat(customers.slice().sort((a,b)=>bal(b)-bal(a)).map(c=>{const l=(c.entries||[]).slice(-1)[0];return [c.name,ph10(c.phone),Math.round(bal(c)),l?dstr(l.d):'']}));
-    try{await saveFile(`udhar-list-${stamp()}.csv`,'﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n'));flash('લિસ્ટ ડાઉનલોડ થયું ✓')}
-    catch(e){$('#err').textContent='ડાઉનલોડ ન થયું. ફરી દબાવો; પૂછે તો “Allow/મંજૂરી” આપો.'}});
+    try{await saveFile(`udhar-list-${stamp()}.csv`,'\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n'));flash('લિસ્ટ ડાઉનલોડ થયું ✓')}
+    catch(e){$('#err').textContent='ડાઉનલોડ ન થયું — ફરી દબાવો'}});
   $('#bkF').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
     let d;try{d=JSON.parse(await f.text())}catch(x){return $('#err').textContent='આ બેકઅપ ફાઇલ નથી'}
-    const list=d&&d.app==='udhar-khata'&&Array.isArray(d.customers)?d.customers.filter(c=>c&&c.id&&c.name&&c.id!=='_settings'):null;
-    if(!list)return $('#err').textContent='આ બેકઅપ ફાઇલ નથી';
-    const ids=new Set(customers.map(c=>c.id));const same=list.filter(c=>ids.has(c.id)).length;
-    confirmBox('બેકઅપથી હિસાબ પાછો લાવવો છે?',`ફાઇલમાં ${list.length} ગ્રાહક છે (બેકઅપ તારીખ: ${esc(dstr(d.exported||Date.now()))}).${same?` <b>${same} ગ્રાહકનો હાલનો હિસાબ બેકઅપ પ્રમાણે બદલાઈ જશે.</b>`:''} બાકીના ગ્રાહકો જેમના તેમ રહેશે.`,'હા, પાછો લાવો',()=>{
-      list.forEach(c=>{const n={id:String(c.id),name:String(c.name),phone:ph10(c.phone),limit:Math.max(0,+c.limit||0),created:+c.created||Date.now(),by:me,
-          entries:(c.entries||[]).filter(x=>x&&(x.t==='u'||x.t==='j')&&+x.a>0).map((x,k)=>Object.assign({id:x.id?String(x.id):c.id+'_'+k+'_'+(+x.d||0),cid:String(c.id),t:x.t,a:+x.a,n:String(x.n||''),d:+x.d||Date.now(),by:x.by||me},x.m?{m:+x.m}:{}))};
-        const old=customers.find(v=>v.id===n.id);const keep=new Set(n.entries.map(e=>e.id));
-        if(store.kind==='fb')store.put('customersFull',Object.assign(custDoc(n),{entries:n.entries.map(e=>{const x=Object.assign({},e);delete x.cid;return x})}));
-        else{if(old)old.entries.filter(e=>!keep.has(e.id)).forEach(e=>store.del('entries',e.id));store.put('customers',custDoc(n));n.entries.forEach(e=>store.put('entries',e))}
-        const i=customers.findIndex(v=>v.id===n.id);if(i>=0)customers[i]=n;else customers.push(n)});
-      const mf={};['shop','tpl','upi','defLimit','oldDays'].forEach(k=>{if(d[k]!=null&&d[k]!==''&&!meta[k]||(k!=='shop'&&d[k]!=null&&d[k]!==''&&meta[k]==null))mf[k]=d[k]});if(Object.keys(mf).length)setMeta(mf);
-      render();flash(`${list.length} ગ્રાહકનો હિસાબ પાછો આવ્યો ✓`)})});
+    restoreData(d)});
 }
+function restoreData(d){
+  const list=d&&d.app==='udhar-khata'&&Array.isArray(d.customers)?d.customers.filter(c=>c&&c.id&&c.name&&c.id!=='_settings'):null;
+  if(!list)return flash('આ બેકઅપ ફાઇલ નથી');if(needNet())return;
+  const ids=new Set(customers.map(c=>c.id));const same=list.filter(c=>ids.has(c.id)).length;
+  confirmBox('બેકઅપથી હિસાબ પાછો લાવવો છે?',`બેકઅપમાં ${list.length} ગ્રાહક છે (તારીખ: ${esc(fmtD(d.exported||Date.now()))}).${same?` <b>${same} ગ્રાહકનો હાલનો હિસાબ બેકઅપ પ્રમાણે થઈ જશે</b> (ત્યાર પછીની એન્ટ્રી જતી રહેશે).`:''} બાકીના ગ્રાહકો જેમના તેમ રહેશે.`,'હા, પાછો લાવો',()=>{
+    list.forEach(c=>{const n={id:String(c.id),name:String(c.name),phone:ph10(c.phone),limit:Math.max(0,+c.limit||0),created:+c.created||Date.now(),by:c.by||me,
+        entries:(c.entries||[]).filter(x=>x&&(x.t==='u'||x.t==='j')&&+x.a>0).map((x,k)=>{const y=Object.assign({},x,{id:x.id?String(x.id):c.id+'_'+k+'_'+(+x.d||0),cid:String(c.id),t:x.t,a:+x.a,n:String(x.n||''),d:+x.d||Date.now()});return y})};
+      const old=customers.find(v=>v.id===n.id);const keep=new Set(n.entries.map(e=>e.id));
+      if(store.kind==='fb')store.put('customersFull',Object.assign(custDoc(n),{entries:n.entries.map(e=>{const x=Object.assign({},e);delete x.cid;return x})}));
+      else{if(old)old.entries.filter(e=>!keep.has(e.id)).forEach(e=>store.del('entries',e.id));store.put('customers',custDoc(n));n.entries.forEach(e=>store.put('entries',e))}
+      const i=customers.findIndex(v=>v.id===n.id);if(i>=0)customers[i]=n;else customers.push(n)});
+    const mf={};['shop','tpl','upi','defLimit','oldDays'].forEach(k=>{if(d[k]!=null&&d[k]!==''&&!meta[k]||(k!=='shop'&&d[k]!=null&&d[k]!==''&&meta[k]==null))mf[k]=d[k]});if(Object.keys(mf).length)setMeta(mf);
+    logAct(`બેકઅપમાંથી હિસાબ પાછો લાવ્યા (${list.length} ગ્રાહક)`);
+    render();flash(`${list.length} ગ્રાહકનો હિસાબ પાછો આવ્યો ✓`)})}
+async function openAutoList(){if(needNet())return;open('<h3>ઓટો બેકઅપ</h3><p class="hint" id="abH">લોડ થાય છે…</p><button class="btn ghost" id="cancel">બંધ કરો</button>');
+  let l=[];try{l=await store.listBackups()}catch(e){const h=$('#abH');if(h)h.textContent='લોડ ન થયું';return}
+  if(!$('#abH'))return;
+  shc.innerHTML=`<h3>ઓટો બેકઅપ</h3><p class="hint">કોઈ મોટી ભૂલ થાય તો અહીંથી તે દિવસનો હિસાબ પાછો લાવી શકાય.</p>
+    <div>${l.map(b=>`<div class="tl"><span class="dt"><b>${esc(fmtD(b.at))}</b><span>${b.n||0} ગ્રાહક · ${esc(b.by===me?'તમે':(b.bn||'મિત્ર'))}${b.why==='year'?' · વર્ષ બંધ પહેલાં':''}</span></span><button class="btn ghost" data-ab="${esc(b.id)}" style="height:44px">પાછું લાવો</button></div>`).join('')||'<div class="empty">હજી ઓટો બેકઅપ નથી — થોડી વારમાં બનશે</div>'}</div>
+    <button class="btn ghost" id="bkNow">હમણાં નવું બેકઅપ લો</button><button class="btn ghost" id="cancel">બંધ કરો</button>`;
+  shc.querySelectorAll('[data-ab]').forEach(x=>x.addEventListener('click',async()=>{const b=l.find(y=>y.id===x.dataset.ab);let d;
+    try{d=JSON.parse(await store.readBackup(b))}catch(e){return flash('બેકઅપ વાંચી ન શકાયું')}restoreData(d)}));
+  $('#bkNow').addEventListener('click',async()=>{if(needNet())return;try{await store.saveBackup(backupJson(),{n:customers.length});setMeta({lastAuto:Date.now()});flash('બેકઅપ લેવાયું ✓');openAutoList()}catch(e){flash('બેકઅપ ન થયું')}})}
+let abDone=false,ownerCleanDone=false;
+function autoBackup(){if(lockMode!=='open')return;
+  if(isOwnerV&&!ownerCleanDone&&store.kind==='fb'){ownerCleanDone=true;setTimeout(()=>{store.cleanLog();store.listBackups().then(l=>{l.slice(14).forEach(b=>store.delBackup(b).catch(()=>{}))}).catch(()=>{})},15000)}
+  if(abDone||!customers.length)return;if(Date.now()-(+meta.lastAuto||0)<20*3600e3)return;abDone=true;
+  setTimeout(async()=>{if(navigator.onLine===false){abDone=false;return}try{await store.saveBackup(backupJson(),{n:customers.length});setMeta({lastAuto:Date.now()})}catch(e){console.log('auto backup',e);abDone=false}},8000)}
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ---------- new version banner ---------- */
+const APP_VERSION='2026.12.01';
+let updShown=false,lastChk=0;
+async function checkUpdate(){if(location.protocol!=='https:'||updShown||Date.now()-lastChk<5*60e3)return;lastChk=Date.now();
+  try{const t=await fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'');const m=t.match(/APP_VERSION='([^']+)'/);
+    if(m&&m[1]!==APP_VERSION){updShown=true;$('#updBan').hidden=false}}catch(e){}}
+$('#updBan').addEventListener('click',async()=>{$('#updBan').textContent='અપડેટ થાય છે…';try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()});
+setTimeout(checkUpdate,6000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 
 /* ---------- month view ---------- */
 function renderMonth(){
@@ -2108,15 +2278,19 @@ function renderMonth(){
   const s=d.getTime(),e=new Date(d.getFullYear(),d.getMonth()+1,1).getTime();
   $('#mName').textContent=mName(s);$('#mNext').disabled=mOff>=0;$('#mNext').style.opacity=mOff>=0?.4:1;
   let U=0,J=0,B=0;const rows=[];
-  customers.forEach(c=>{let u=0,j=0,b=0;(c.entries||[]).forEach(x=>{if(x.d<e)b+=x.t==='u'?+x.a:-x.a;if(x.d>=s&&x.d<e){if(x.t==='u')u+=+x.a;else j+=+x.a}});
+  customers.forEach(c=>{let u=0,j=0,b=0;(c.entries||[]).forEach(x=>{if(x.d<e)b+=x.t==='u'?+x.a:-x.a;if(!x.cf&&x.d>=s&&x.d<e){if(x.t==='u')u+=+x.a;else j+=+x.a}});
     U+=u;J+=j;B+=Math.max(0,b);if(u||j)rows.push({c,u,j,b})});
   $('#mU').textContent=rs(U);$('#mJ').textContent=rs(J);$('#mB').textContent=rs(B);
+  const ch=[];for(let k=5;k>=0;k--){const a=new Date(d.getFullYear(),d.getMonth()-k,1).getTime(),z=new Date(d.getFullYear(),d.getMonth()-k+1,1).getTime();let u=0,j=0;
+    customers.forEach(c=>(c.entries||[]).forEach(x=>{if(!x.cf&&x.d>=a&&x.d<z){if(x.t==='u')u+=+x.a;else j+=+x.a}}));ch.push({a,u,j})}
+  const mx=Math.max(1,...ch.map(x=>Math.max(x.u,x.j)));const mn=ms=>{try{return new Date(ms).toLocaleDateString('gu-IN',{month:'short'})}catch(e){return ''}};
+  $('#mChart').innerHTML=`<h3>છેલ્લા ૬ મહિના — કેટલું ઉધાર ગયું, કેટલું પાછું આવ્યું</h3>${ch.map(x=>`<div class="cr"><span class="cl">${esc(mn(x.a))}</span><div class="cb"><i class="bu" style="width:${(x.u/mx*72).toFixed(1)}%"></i><em>${rs(x.u)}</em></div><div class="cb"><i class="bj" style="width:${(x.j/mx*72).toFixed(1)}%"></i><em>${rs(x.j)}</em></div></div>`).join('')}<div class="lg"><span><i style="background:var(--red)"></i>ઉધાર આપ્યું</span><span><i style="background:var(--green)"></i>જમા આવ્યું</span></div>`;
   rows.sort((a,b)=>b.u-a.u||b.j-a.j);
   $('#mList').innerHTML='<h3>આ મહિને ગ્રાહક પ્રમાણે</h3>'+(rows.length?rows.map(r=>`<button class="mrow" data-id="${esc(r.c.id)}"><span class="dt">${esc(r.c.name)}<span>ઉધાર <b class="r">${rs(r.u)}</b> · જમા <b class="g">${rs(r.j)}</b></span></span><span class="amt ${r.b>0?'r':''}">${rs(Math.max(0,r.b))}<small>મહિનાના અંતે બાકી</small></span></button>`).join('')
     :'<div class="empty">આ મહિને કોઈ હિસાબ નથી</div>');
 }
 function goMonth(){mOff=0;nav('mahino')}
-$('#msum').addEventListener('click',goMonth);
+$('#msum').addEventListener('click',goMonth);$('#csum').addEventListener('click',()=>openCollect());
 $('#mBack').addEventListener('click',goBack);
 $('#mPrev').addEventListener('click',()=>{mOff--;renderMonth()});
 $('#mNext').addEventListener('click',()=>{if(mOff<0){mOff++;renderMonth()}});
