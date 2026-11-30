@@ -1555,7 +1555,7 @@ function localStore(){
 async function fbStore(){
   const C=window.UDHAR_CONFIG,B='https://www.gstatic.com/firebasejs/12.18.0/';
   const [A,AU,FS]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
-  const app=A.initializeApp(C.firebase);const auth=AU.getAuth(app);
+  const app=A.initializeApp(C.firebase);const auth=AU.getAuth(app);AU.getRedirectResult(auth).catch(e=>console.log('redirect',e));
   let db;try{db=FS.initializeFirestore(app,{localCache:FS.persistentLocalCache({tabManager:FS.persistentMultipleTabManager()})})}catch(e){db=FS.getFirestore(app)}
   fb={AU,FS,auth,db,owner:String(C.ownerEmail||'').trim().toLowerCase()};
   let unsubs=[],entryCid={},serverIds=new Set(),deletingC=new Set(),chain=Promise.resolve();
@@ -1599,7 +1599,7 @@ async function fbStore(){
       if(col==='customers'){deletingC.add(id);FS.deleteDoc(cref(id)).catch(fail);return}
       FS.deleteDoc(FS.doc(db,col,id)).catch(fail)},
     putPriv(d){try{localStorage.setItem(PK,JSON.stringify(d))}catch(e){}},
-    login(){return AU.signInWithPopup(auth,new AU.GoogleAuthProvider())},
+    login(){return AU.signInWithPopup(auth,new AU.GoogleAuthProvider())},loginRedirect(){return AU.signInWithRedirect(auth,new AU.GoogleAuthProvider())},
     logout(){return AU.signOut(auth)},
     setMembers(m){return FS.setDoc(FS.doc(db,'config','members'),clean(m)).catch(fail)}};
 }
@@ -1641,6 +1641,7 @@ function gate(){
   if(mode==='login'){L.innerHTML=`<h2>લૉગિન</h2><p class="hint">તમારા Google (Gmail) ખાતાથી લૉગિન કરો. દુકાનના માલિકે ઉમેરેલા લોકો જ હિસાબ જોઈ શકે છે.</p>
     <button class="btn prim" id="gLogin">Google થી લૉગિન કરો</button><div class="err" id="lErr"></div>`;
     $('#gLogin').addEventListener('click',()=>{$('#lErr').textContent='';store.login().catch(e=>{const c=e&&e.code||'';
+      if(/popup-blocked|operation-not-supported/.test(c)&&store.loginRedirect){$('#lErr').textContent='Google લૉગિન પાના પર લઈ જાય છે…';store.loginRedirect().catch(()=>{$('#lErr').textContent='લૉગિન ન થયું — Chrome માં ખોલીને ફરી પ્રયત્ન કરો'});return}
       $('#lErr').textContent=/popup-blocked/.test(c)?'Popup બંધ છે — બ્રાઉઝરમાં popup ની મંજૂરી આપીને ફરી દબાવો':/unauthorized-domain/.test(c)?'આ વેબસાઇટ Firebase માં ઉમેરાઈ નથી (SETUP પગલું ૫ જુઓ)':/cancelled|closed/.test(c)?'':'લૉગિન ન થયું — ફરી પ્રયત્ન કરો'})})}
   if(mode==='denied'){L.innerHTML=`<h2>હજી મંજૂરી નથી</h2><p>તમારો ઇમેઇલ <b>${esc(myEmail)}</b> આ દુકાનમાં ઉમેરાયો નથી.</p>
     <p class="hint">દુકાનના માલિકને કહો: મેનુ → “મિત્રો (ઍક્સેસ)” માં આ ઇમેઇલ ઉમેરે. ઉમેરે એટલે આ પાનું આપમેળે ખૂલી જશે.</p>
