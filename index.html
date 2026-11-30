@@ -1,0 +1,2097 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#8e1b1f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="config.js"></script>
+<title>ઉધાર ખાતું</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Vadodara:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, plain, for a busy shopkeeper — big text, big buttons, no jargon.
+   IDEA: the red-bound bahi khata ledger on the shop counter.
+   PICTURE: the working ledger itself — shop name and total due on the red cover, two ledger columns below.
+   COLOUR and TYPE: ledger red cover, white pages, turmeric accent; red = udhaar, green = jama. Hind Vadodara.
+   LAYOUT: cover band; two columns (all customers | udhaar list) on wide screens, tabs on phones. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f1ec,#151112);--page:light-dark(#ffffff,#211b1c);--ink:light-dark(#1d1718,#f3eeee);--mute:light-dark(#6d6466,#b3a8aa);
+--line:light-dark(#e6dfdc,#3a3133);--cover:light-dark(#8e1b1f,#5e1013);--cover2:light-dark(#6f1316,#430b0d);--gold:#f2b632;
+--red:light-dark(#c62828,#ff7a72);--green:light-dark(#1b7f3b,#5fd58a);--wa:#1fa855}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hind Vadodara","Noto Sans Gujarati",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.wrap{max-width:1100px;margin:0 auto}
+#cust,#month{max-width:680px;margin:0 auto}
+#cust:not([hidden]),#home:not([hidden]){display:flex;flex-direction:column;min-height:100dvh}#cust .ent,#home .cols{flex:1}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.cover{background:linear-gradient(160deg,var(--cover),var(--cover2));color:#fff;padding:14px max(5vw,16px) 14px;border-bottom:5px solid var(--gold)}
+.top{display:flex;align-items:center;gap:10px}.top h1{flex:1}
+.ib{flex:none;height:44px;padding:0 14px;border-radius:12px;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;font-weight:600;cursor:pointer}
+.crow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 8px;max-width:560px}
+.msum{min-height:48px;border:0;border-radius:12px;padding:6px 10px;background:rgba(255,255,255,.14);color:#fff;font-size:13px;cursor:pointer;text-align:start;line-height:1.3}.msum b{display:block;font-size:14px}
+.cover h1{margin:0;font-size:clamp(22px,6vw,32px);font-weight:700;line-height:1.1;text-wrap:balance}
+.cover .lab{margin-top:8px;font-size:14px;opacity:.85}
+.cover .big{font-size:clamp(34px,10vw,48px);font-weight:700;line-height:1.05;white-space:nowrap}
+.cover .sub{font-size:15px;opacity:.85;margin-top:4px}
+.bar{display:flex;gap:10px;padding:12px max(5vw,16px) 0}
+.bar input{flex:1;height:50px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;background:var(--page);font-size:17px}
+.btn{height:50px;border:0;border-radius:12px;padding:0 18px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,.row:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.prim{background:var(--cover);color:#fff}
+.ghost{background:var(--page);border:1.5px solid var(--line)}
+.bar .ghost{flex:1 1 120px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px max(5vw,16px) 0}
+.tabs button{height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--page);font-weight:600;cursor:pointer}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cols{display:grid;gap:18px;padding:12px max(5vw,16px) 30px}
+.panel h2{margin:0 0 10px;font-size:19px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.panel h2 small{font-size:15px;color:var(--mute);font-weight:500}
+#pU{background:light-dark(#fff6f5,#2a1a1b);border:1px solid var(--line);border-radius:16px;padding:14px}
+#pU h2{color:var(--red)}
+.list{display:grid;gap:8px}
+.row{display:flex;align-items:center;gap:12px;background:var(--page);border:1px solid var(--line);border-radius:14px;padding:9px 12px;cursor:pointer;text-align:start;width:100%}
+.av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#3b2600;font-weight:700;font-size:18px}
+.rk{flex:none;width:30px;font-weight:700;color:var(--red);font-size:18px;text-align:center}
+.row .nm{flex:1;font-weight:600;font-size:18px;overflow:hidden;text-overflow:ellipsis}
+.row .nm small{display:block;font-weight:400;font-size:14px;color:var(--mute);white-space:normal}
+.amt{font-weight:700;font-size:19px;white-space:nowrap;text-align:right}
+.amt small{display:block;font-size:13px;font-weight:500}
+.urow{display:flex;gap:8px;align-items:stretch}.urow .row{flex:1}
+.wab{flex:none;display:flex;align-items:center;justify-content:center;width:74px;min-height:48px;border-radius:14px;background:var(--wa);color:#fff;text-decoration:none;font-weight:700;font-size:13px;text-align:center;line-height:1.2;padding:4px}
+.wab.off{background:var(--line);color:var(--mute);pointer-events:none}
+.r{color:var(--red)}.g{color:var(--green)}
+.empty{text-align:center;color:var(--mute);padding:30px 10px}
+.head{display:flex;align-items:center;gap:10px;padding:10px max(5vw,16px);background:var(--page);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.head h2{margin:0;font-size:20px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.head .btn{height:44px;padding:0 14px;min-width:48px;font-size:17px}
+.dock{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px max(5vw,16px) max(10px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:2}
+.dock .btn{height:58px;font-size:19px;color:#fff}
+.menu{display:grid;gap:8px}.menu button{height:54px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;text-align:start;padding:0 16px;cursor:pointer;font-size:17px}.menu small{font-weight:400;color:var(--mute);font-size:14px;margin-inline-start:6px}
+.bal{margin:12px max(5vw,16px) 0;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--page)}.bal>div{flex:1}.bal .wab{width:auto;padding:6px 14px;font-size:14px}
+.bal .big{font-size:clamp(32px,9vw,42px);font-weight:700;line-height:1.1;white-space:nowrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two .btn{height:56px;font-size:18px;color:#fff}
+.two .btn.ghost{color:var(--ink)}
+.bU{background:var(--red)}.bJ{background:var(--green)}
+:root[data-theme=dark] .bU,:root[data-theme=dark] .bJ,:root[data-theme=dark] .dock .btn{color:#111}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .bU,:root:not([data-theme=light]) .bJ{color:#111}}
+.acts{display:flex;flex-wrap:wrap;gap:10px;padding:8px max(5vw,16px)}
+.acts a,.acts button{flex:1 1 140px;display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);height:48px;border:1.5px solid var(--line);border-radius:12px;background:var(--page);font-weight:600;cursor:pointer;text-align:center}
+.acts a.wa{background:var(--wa);border-color:var(--wa);color:#fff}
+.ent{padding:0 max(5vw,16px) 16px}
+.ent h3{font-size:16px;color:var(--mute);font-weight:500;margin:10px 0 4px}
+.e{display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)}
+.e .dt{flex:1}.e .dt b{display:block;font-weight:600}.e .dt span{font-size:14px;color:var(--mute)}
+.x{flex:none;width:44px;height:44px;border-radius:10px;border:0;background:transparent;color:var(--mute);font-size:22px;cursor:pointer}
+.mh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:15px;color:var(--mute);margin:12px 0 2px;padding:8px 10px;background:var(--bg);border-radius:10px}
+.mh b{color:var(--ink)}
+.mnav{display:flex;align-items:center;gap:10px;padding:14px max(5vw,16px) 0}
+.mnav b{flex:1;text-align:center;font-size:20px}
+.mnav .btn{width:54px;padding:0;font-size:24px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px max(5vw,16px) 0}
+.stats div{background:var(--page);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stats .wide{grid-column:1/-1}
+.stats span{display:block;font-size:14px;color:var(--mute)}
+.stats b{font-size:clamp(22px,7vw,30px);white-space:nowrap}
+.mrow{display:flex;gap:10px;align-items:center;padding:12px 4px;border:0;border-bottom:1px solid var(--line);cursor:pointer;width:100%;background:none;text-align:start}
+.mrow .dt{flex:1;font-weight:600}.mrow .dt span{display:block;font-weight:400;font-size:14px;color:var(--mute)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.on{display:flex}
+.card{background:var(--page);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:22px max(5vw,18px) 26px;display:grid;gap:12px}
+.card h3{margin:0;font-size:21px}
+.card p{margin:0}
+.card label,.lockc label{font-size:15px;color:var(--mute)}
+.card input,.lockc input,.card textarea{width:100%;height:54px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);font-size:18px}
+.card textarea{height:120px;padding:10px 14px;resize:vertical;font-size:16px}
+.card input.money{font-size:28px;font-weight:700;height:64px}
+.card .two{padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips.many{max-height:140px;overflow-y:auto;padding:2px}
+.chips button{height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.chips .rec{border-color:var(--gold)}
+.err{color:var(--red);font-size:15px;min-height:1em}
+.hint{font-size:14px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#222;color:#fff;border-radius:12px;padding:12px 16px;display:none;gap:14px;align-items:center;z-index:10;max-width:94vw;flex-wrap:wrap}
+.toast.on{display:flex}.toast button{background:none;border:0;color:var(--gold);font-weight:700;cursor:pointer;font-size:16px}
+.card label.btn{color:var(--ink);font-size:17px}
+.toast a{white-space:nowrap;color:#fff;background:var(--wa);border-radius:8px;padding:6px 12px;text-decoration:none;font-weight:700}
+.banner{display:block;width:calc(100% - 2*max(5vw,16px));margin:10px auto 0;padding:10px 14px;font-size:15px;border-radius:12px;border:1.5px solid var(--gold);background:light-dark(#fff7e0,#33290f);text-align:start;cursor:pointer;font-weight:600}
+.net{display:inline-block;font-size:13px;padding:7px 12px;border-radius:20px;background:rgba(255,255,255,.16)}
+.net.bad{background:var(--gold);color:#3b2600}
+body{min-height:100dvh}#app{min-height:100dvh}
+@media (min-width:1300px){.wrap{max-width:1240px}}
+.acts3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px max(5vw,16px) 0}
+.ab{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;border-radius:12px;border:0;text-decoration:none;font-weight:700;font-size:15px;line-height:1.2;cursor:pointer;text-align:center;padding:4px}
+.ab small{font-size:11px;font-weight:500;opacity:.9}
+.ab.wa{background:var(--wa);color:#fff}.ab.qr{background:var(--gold);color:#3b2600}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:10px;margin:2px 4px 0 0;background:light-dark(#fde3e1,#4a2220);color:var(--red);white-space:nowrap}
+.tag.w{background:light-dark(#fff1cc,#3d3110);color:light-dark(#8a5a00,#f2c94c)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bg);padding:4px;border-radius:14px}
+.seg button{height:46px;border:0;border-radius:10px;background:transparent;font-weight:700;cursor:pointer;color:var(--mute)}
+.seg button.on[data-t=u]{background:var(--red);color:#fff}.seg button.on[data-t=j]{background:var(--green);color:#fff}
+.fh{display:flex;align-items:center;gap:10px}.fh h3{flex:1}
+.mic{height:44px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);padding:0 14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.mic.on{background:var(--red);color:#fff;border-color:var(--red)}
+.selc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--bg);border:1.5px solid var(--line)}
+.selc b{font-size:18px}.selc span{color:var(--mute);font-size:15px;flex:1}
+.drow{display:flex;align-items:center;gap:10px}.drow label{flex:none}.drow input{height:46px;font-size:16px}
+.edt{flex:1;background:none;border:0;text-align:start;cursor:pointer;padding:0;color:inherit}
+.edt b{display:block;font-weight:600}.edt span{font-size:14px;color:var(--mute)}
+.qrbox{display:grid;place-items:center;padding:8px}.qrbox svg{width:min(260px,70vw);height:auto;border-radius:8px}
+.tl{display:flex;gap:10px;align-items:center;padding:10px 4px;border:0;border-bottom:1px solid var(--line);width:100%;background:none;text-align:start;cursor:pointer;color:inherit}
+.tl .dt{flex:1}.tl .dt span{display:block;font-size:14px;color:var(--mute)}
+.ro .dock,.ro #addC,.ro .x,.ro #editC,.ro #qrB{display:none!important}.ro .edt{pointer-events:none}
+.note{font-size:13px;color:var(--mute);text-align:center;padding:0 16px 24px}
+.lock{min-height:100vh;display:flex;flex-direction:column}
+.lock .cover{padding-top:48px;padding-bottom:40px;text-align:center}
+.lockc{width:100%;max-width:420px;margin:0 auto;padding:28px max(5vw,18px);display:grid;gap:12px}
+.lockc h2{margin:0;font-size:22px}
+.lockc input.pin{font-size:30px;letter-spacing:.4em;text-align:center;font-weight:700;height:64px}
+.lockc .btn{height:56px;font-size:19px}
+.lnk{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:15px;padding:10px}
+@media (min-width:760px){.tabs{display:none}.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+@media (max-width:759px){.cols[data-tab=all] #pU,.cols[data-tab=u] #pA{display:none}.panel h2{display:none}#pU{padding:10px}}
+@media (prefers-reduced-motion:no-preference){.sheet.on .card{animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
+</style>
+</head>
+<body>
+<section class="lock" id="lock">
+  <div class="cover"><h1 class="shopN">ઉધાર ખાતું</h1><div class="sub">દુકાનનો ઉધાર હિસાબ</div></div>
+  <div class="lockc" id="lockBody"><p class="hint" style="text-align:center">લોડ થાય છે…</p></div>
+</section>
+
+<div class="wrap" id="app" hidden>
+  <section id="home">
+    <div class="cover">
+      <div class="top"><h1 class="shopN">ઉધાર ખાતું</h1><button class="ib" id="menuB" aria-label="મેનુ">☰ મેનુ</button></div>
+      <div class="lab">કુલ બાકી ઉધાર</div>
+      <div class="big" id="tot">₹0</div>
+      <div class="sub" id="totsub"></div>
+      <div class="crow"><button class="msum" id="tsum"></button><button class="msum" id="msum"></button></div><span class="net" id="net"></span>
+    </div>
+    <div class="bar">
+      <input id="q" type="search" placeholder="ગ્રાહક શોધો…" aria-label="ગ્રાહક શોધો (નામ કે નંબર)">
+      <button class="btn prim" id="addC">+ ગ્રાહક</button>
+    </div>
+    <button class="banner" id="bkBan" hidden></button>
+    <div class="tabs" role="tablist">
+      <button id="tA" class="on" role="tab">બધા ગ્રાહકો</button>
+      <button id="tU" role="tab">ઉધાર લિસ્ટ</button>
+    </div>
+    <div class="cols" id="cols" data-tab="all">
+      <div class="panel" id="pA"><h2>બધા ગ્રાહકો <small id="nA"></small></h2><div class="list" id="list"></div></div>
+      <div class="panel" id="pU"><h2>ઉધાર (વધારે બાકી પહેલાં) <small id="nU"></small></h2><div class="list" id="ulist"></div></div>
+    </div>
+    <div class="dock">
+      <button class="btn bU" id="qU">ઉધાર લખો</button>
+      <button class="btn bJ" id="qJ">જમા લખો</button>
+    </div>
+  </section>
+
+  <section id="cust" hidden>
+    <div class="head">
+      <button class="btn ghost" id="back" aria-label="પાછા">←</button>
+      <h2 id="cName"></h2>
+      <button class="btn ghost" id="editC">સુધારો</button>
+    </div>
+    <div class="bal">
+      <div><div id="cLab" class="hint">બાકી લેવાના</div><div class="big" id="cBal">₹0</div><div class="hint" id="cPh"></div><div id="cTags"></div></div>
+    </div>
+    <div class="acts3">
+      <a id="wa" class="ab wa" href="#" target="_blank" rel="noopener"><small>WhatsApp</small>યાદ કરાવો</a>
+      <a id="waS" class="ab wa" href="#" target="_blank" rel="noopener"><small>WhatsApp</small>આખો હિસાબ</a>
+      <button id="qrB" class="ab qr"><small>UPI</small>QR કોડ</button>
+    </div>
+    <div class="ent" id="ents"></div>
+    <div class="dock">
+      <button class="btn bU" id="giveU">ઉધાર આપ્યું</button>
+      <button class="btn bJ" id="getJ">પૈસા જમા</button>
+    </div>
+  </section>
+
+  <section id="month" hidden>
+    <div class="head">
+      <button class="btn ghost" id="mBack" aria-label="પાછા">←</button>
+      <h2>મહિનાનો હિસાબ</h2>
+    </div>
+    <div class="mnav">
+      <button class="btn ghost" id="mPrev" aria-label="પાછલો મહિનો">‹</button>
+      <b id="mName"></b>
+      <button class="btn ghost" id="mNext" aria-label="આગલો મહિનો">›</button>
+    </div>
+    <div class="stats">
+      <div><span>આ મહિને ઉધાર આપ્યું</span><b class="r" id="mU">₹0</b></div>
+      <div><span>આ મહિને જમા આવ્યું</span><b class="g" id="mJ">₹0</b></div>
+      <div class="wide"><span>મહિનાના અંતે કુલ બાકી</span><b id="mB">₹0</b></div>
+    </div>
+    <div class="ent" id="mList"></div>
+  </section>
+</div>
+
+<div class="sheet" id="sh" role="dialog" aria-modal="true"><div class="card" id="shc"></div></div>
+<div class="toast" id="toast"><span id="tmsg"></span><span id="tact"></span></div>
+
+<script>
+/* QRCode for JavaScript (c) 2009 Kazuhiko Arase, MIT license — vendored from qrcode-terminal 0.12.0 */
+var QRLIB=(function(){var M={},C={};function R(n){n=n.replace("./","");if(C[n])return C[n].exports;var m={exports:{}};C[n]=m;M[n](m,m.exports,R);return m.exports}
+M['QR8bitByte']=function(module,exports,require){var QRMode = require('./QRMode');
+
+function QR8bitByte(data) {
+	this.mode = QRMode.MODE_8BIT_BYTE;
+	this.data = data;
+}
+
+QR8bitByte.prototype = {
+
+	getLength : function() {
+		return this.data.length;
+	},
+	
+	write : function(buffer) {
+		for (var i = 0; i < this.data.length; i++) {
+			// not JIS ...
+			buffer.put(this.data.charCodeAt(i), 8);
+		}
+	}
+};
+
+module.exports = QR8bitByte;
+
+};
+M['QRBitBuffer']=function(module,exports,require){function QRBitBuffer() {
+	this.buffer = [];
+	this.length = 0;
+}
+
+QRBitBuffer.prototype = {
+
+	get : function(index) {
+		var bufIndex = Math.floor(index / 8);
+		return ( (this.buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+	},
+	
+	put : function(num, length) {
+		for (var i = 0; i < length; i++) {
+			this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+		}
+	},
+	
+	getLengthInBits : function() {
+		return this.length;
+	},
+	
+	putBit : function(bit) {
+	
+		var bufIndex = Math.floor(this.length / 8);
+		if (this.buffer.length <= bufIndex) {
+			this.buffer.push(0);
+		}
+	
+		if (bit) {
+			this.buffer[bufIndex] |= (0x80 >>> (this.length % 8) );
+		}
+	
+		this.length++;
+	}
+};
+
+module.exports = QRBitBuffer;
+
+};
+M['QRErrorCorrectLevel']=function(module,exports,require){module.exports = {
+	L : 1,
+	M : 0,
+	Q : 3,
+	H : 2
+};
+
+
+};
+M['QRMaskPattern']=function(module,exports,require){module.exports = {
+	PATTERN000 : 0,
+	PATTERN001 : 1,
+	PATTERN010 : 2,
+	PATTERN011 : 3,
+	PATTERN100 : 4,
+	PATTERN101 : 5,
+	PATTERN110 : 6,
+	PATTERN111 : 7
+};
+
+};
+M['QRMath']=function(module,exports,require){var QRMath = {
+
+	glog : function(n) {
+	
+		if (n < 1) {
+			throw new Error("glog(" + n + ")");
+		}
+		
+		return QRMath.LOG_TABLE[n];
+	},
+	
+	gexp : function(n) {
+	
+		while (n < 0) {
+			n += 255;
+		}
+	
+		while (n >= 256) {
+			n -= 255;
+		}
+	
+		return QRMath.EXP_TABLE[n];
+	},
+	
+	EXP_TABLE : new Array(256),
+	
+	LOG_TABLE : new Array(256)
+
+};
+	
+for (var i = 0; i < 8; i++) {
+	QRMath.EXP_TABLE[i] = 1 << i;
+}
+for (var i = 8; i < 256; i++) {
+	QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4]
+		^ QRMath.EXP_TABLE[i - 5]
+		^ QRMath.EXP_TABLE[i - 6]
+		^ QRMath.EXP_TABLE[i - 8];
+}
+for (var i = 0; i < 255; i++) {
+	QRMath.LOG_TABLE[QRMath.EXP_TABLE[i] ] = i;
+}
+
+module.exports = QRMath;
+
+};
+M['QRMode']=function(module,exports,require){module.exports = {
+    MODE_NUMBER :       1 << 0,
+    MODE_ALPHA_NUM :    1 << 1,
+    MODE_8BIT_BYTE :    1 << 2,
+    MODE_KANJI :        1 << 3
+};
+
+};
+M['QRPolynomial']=function(module,exports,require){var QRMath = require('./QRMath');
+
+function QRPolynomial(num, shift) {
+	if (num.length === undefined) {
+		throw new Error(num.length + "/" + shift);
+	}
+
+	var offset = 0;
+
+	while (offset < num.length && num[offset] === 0) {
+		offset++;
+	}
+
+	this.num = new Array(num.length - offset + shift);
+	for (var i = 0; i < num.length - offset; i++) {
+		this.num[i] = num[i + offset];
+	}
+}
+
+QRPolynomial.prototype = {
+
+	get : function(index) {
+		return this.num[index];
+	},
+	
+	getLength : function() {
+		return this.num.length;
+	},
+	
+	multiply : function(e) {
+	
+		var num = new Array(this.getLength() + e.getLength() - 1);
+	
+		for (var i = 0; i < this.getLength(); i++) {
+			for (var j = 0; j < e.getLength(); j++) {
+				num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i) ) + QRMath.glog(e.get(j) ) );
+			}
+		}
+	
+		return new QRPolynomial(num, 0);
+	},
+	
+	mod : function(e) {
+	
+		if (this.getLength() - e.getLength() < 0) {
+			return this;
+		}
+	
+		var ratio = QRMath.glog(this.get(0) ) - QRMath.glog(e.get(0) );
+	
+		var num = new Array(this.getLength() );
+		
+		for (var i = 0; i < this.getLength(); i++) {
+			num[i] = this.get(i);
+		}
+		
+		for (var x = 0; x < e.getLength(); x++) {
+			num[x] ^= QRMath.gexp(QRMath.glog(e.get(x) ) + ratio);
+		}
+	
+		// recursive call
+		return new QRPolynomial(num, 0).mod(e);
+	}
+};
+
+module.exports = QRPolynomial;
+
+};
+M['QRRSBlock']=function(module,exports,require){var QRErrorCorrectLevel = require('./QRErrorCorrectLevel');
+
+function QRRSBlock(totalCount, dataCount) {
+	this.totalCount = totalCount;
+	this.dataCount  = dataCount;
+}
+
+QRRSBlock.RS_BLOCK_TABLE = [
+
+	// L
+	// M
+	// Q
+	// H
+
+	// 1
+	[1, 26, 19],
+	[1, 26, 16],
+	[1, 26, 13],
+	[1, 26, 9],
+	
+	// 2
+	[1, 44, 34],
+	[1, 44, 28],
+	[1, 44, 22],
+	[1, 44, 16],
+
+	// 3
+	[1, 70, 55],
+	[1, 70, 44],
+	[2, 35, 17],
+	[2, 35, 13],
+
+	// 4		
+	[1, 100, 80],
+	[2, 50, 32],
+	[2, 50, 24],
+	[4, 25, 9],
+	
+	// 5
+	[1, 134, 108],
+	[2, 67, 43],
+	[2, 33, 15, 2, 34, 16],
+	[2, 33, 11, 2, 34, 12],
+	
+	// 6
+	[2, 86, 68],
+	[4, 43, 27],
+	[4, 43, 19],
+	[4, 43, 15],
+	
+	// 7		
+	[2, 98, 78],
+	[4, 49, 31],
+	[2, 32, 14, 4, 33, 15],
+	[4, 39, 13, 1, 40, 14],
+	
+	// 8
+	[2, 121, 97],
+	[2, 60, 38, 2, 61, 39],
+	[4, 40, 18, 2, 41, 19],
+	[4, 40, 14, 2, 41, 15],
+	
+	// 9
+	[2, 146, 116],
+	[3, 58, 36, 2, 59, 37],
+	[4, 36, 16, 4, 37, 17],
+	[4, 36, 12, 4, 37, 13],
+	
+	// 10		
+	[2, 86, 68, 2, 87, 69],
+	[4, 69, 43, 1, 70, 44],
+	[6, 43, 19, 2, 44, 20],
+	[6, 43, 15, 2, 44, 16],
+
+	// 11
+	[4, 101, 81],
+	[1, 80, 50, 4, 81, 51],
+	[4, 50, 22, 4, 51, 23],
+	[3, 36, 12, 8, 37, 13],
+
+	// 12
+	[2, 116, 92, 2, 117, 93],
+	[6, 58, 36, 2, 59, 37],
+	[4, 46, 20, 6, 47, 21],
+	[7, 42, 14, 4, 43, 15],
+
+	// 13
+	[4, 133, 107],
+	[8, 59, 37, 1, 60, 38],
+	[8, 44, 20, 4, 45, 21],
+	[12, 33, 11, 4, 34, 12],
+
+	// 14
+	[3, 145, 115, 1, 146, 116],
+	[4, 64, 40, 5, 65, 41],
+	[11, 36, 16, 5, 37, 17],
+	[11, 36, 12, 5, 37, 13],
+
+	// 15
+	[5, 109, 87, 1, 110, 88],
+	[5, 65, 41, 5, 66, 42],
+	[5, 54, 24, 7, 55, 25],
+	[11, 36, 12],
+
+	// 16
+	[5, 122, 98, 1, 123, 99],
+	[7, 73, 45, 3, 74, 46],
+	[15, 43, 19, 2, 44, 20],
+	[3, 45, 15, 13, 46, 16],
+
+	// 17
+	[1, 135, 107, 5, 136, 108],
+	[10, 74, 46, 1, 75, 47],
+	[1, 50, 22, 15, 51, 23],
+	[2, 42, 14, 17, 43, 15],
+
+	// 18
+	[5, 150, 120, 1, 151, 121],
+	[9, 69, 43, 4, 70, 44],
+	[17, 50, 22, 1, 51, 23],
+	[2, 42, 14, 19, 43, 15],
+
+	// 19
+	[3, 141, 113, 4, 142, 114],
+	[3, 70, 44, 11, 71, 45],
+	[17, 47, 21, 4, 48, 22],
+	[9, 39, 13, 16, 40, 14],
+
+	// 20
+	[3, 135, 107, 5, 136, 108],
+	[3, 67, 41, 13, 68, 42],
+	[15, 54, 24, 5, 55, 25],
+	[15, 43, 15, 10, 44, 16],
+
+	// 21
+	[4, 144, 116, 4, 145, 117],
+	[17, 68, 42],
+	[17, 50, 22, 6, 51, 23],
+	[19, 46, 16, 6, 47, 17],
+
+	// 22
+	[2, 139, 111, 7, 140, 112],
+	[17, 74, 46],
+	[7, 54, 24, 16, 55, 25],
+	[34, 37, 13],
+
+	// 23
+	[4, 151, 121, 5, 152, 122],
+	[4, 75, 47, 14, 76, 48],
+	[11, 54, 24, 14, 55, 25],
+	[16, 45, 15, 14, 46, 16],
+
+	// 24
+	[6, 147, 117, 4, 148, 118],
+	[6, 73, 45, 14, 74, 46],
+	[11, 54, 24, 16, 55, 25],
+	[30, 46, 16, 2, 47, 17],
+
+	// 25
+	[8, 132, 106, 4, 133, 107],
+	[8, 75, 47, 13, 76, 48],
+	[7, 54, 24, 22, 55, 25],
+	[22, 45, 15, 13, 46, 16],
+
+	// 26
+	[10, 142, 114, 2, 143, 115],
+	[19, 74, 46, 4, 75, 47],
+	[28, 50, 22, 6, 51, 23],
+	[33, 46, 16, 4, 47, 17],
+
+	// 27
+	[8, 152, 122, 4, 153, 123],
+	[22, 73, 45, 3, 74, 46],
+	[8, 53, 23, 26, 54, 24],
+	[12, 45, 15, 28, 46, 16],
+
+	// 28
+	[3, 147, 117, 10, 148, 118],
+	[3, 73, 45, 23, 74, 46],
+	[4, 54, 24, 31, 55, 25],
+	[11, 45, 15, 31, 46, 16],
+
+	// 29
+	[7, 146, 116, 7, 147, 117],
+	[21, 73, 45, 7, 74, 46],
+	[1, 53, 23, 37, 54, 24],
+	[19, 45, 15, 26, 46, 16],
+
+	// 30
+	[5, 145, 115, 10, 146, 116],
+	[19, 75, 47, 10, 76, 48],
+	[15, 54, 24, 25, 55, 25],
+	[23, 45, 15, 25, 46, 16],
+
+	// 31
+	[13, 145, 115, 3, 146, 116],
+	[2, 74, 46, 29, 75, 47],
+	[42, 54, 24, 1, 55, 25],
+	[23, 45, 15, 28, 46, 16],
+
+	// 32
+	[17, 145, 115],
+	[10, 74, 46, 23, 75, 47],
+	[10, 54, 24, 35, 55, 25],
+	[19, 45, 15, 35, 46, 16],
+
+	// 33
+	[17, 145, 115, 1, 146, 116],
+	[14, 74, 46, 21, 75, 47],
+	[29, 54, 24, 19, 55, 25],
+	[11, 45, 15, 46, 46, 16],
+
+	// 34
+	[13, 145, 115, 6, 146, 116],
+	[14, 74, 46, 23, 75, 47],
+	[44, 54, 24, 7, 55, 25],
+	[59, 46, 16, 1, 47, 17],
+
+	// 35
+	[12, 151, 121, 7, 152, 122],
+	[12, 75, 47, 26, 76, 48],
+	[39, 54, 24, 14, 55, 25],
+	[22, 45, 15, 41, 46, 16],
+
+	// 36
+	[6, 151, 121, 14, 152, 122],
+	[6, 75, 47, 34, 76, 48],
+	[46, 54, 24, 10, 55, 25],
+	[2, 45, 15, 64, 46, 16],
+
+	// 37
+	[17, 152, 122, 4, 153, 123],
+	[29, 74, 46, 14, 75, 47],
+	[49, 54, 24, 10, 55, 25],
+	[24, 45, 15, 46, 46, 16],
+
+	// 38
+	[4, 152, 122, 18, 153, 123],
+	[13, 74, 46, 32, 75, 47],
+	[48, 54, 24, 14, 55, 25],
+	[42, 45, 15, 32, 46, 16],
+
+	// 39
+	[20, 147, 117, 4, 148, 118],
+	[40, 75, 47, 7, 76, 48],
+	[43, 54, 24, 22, 55, 25],
+	[10, 45, 15, 67, 46, 16],
+
+	// 40
+	[19, 148, 118, 6, 149, 119],
+	[18, 75, 47, 31, 76, 48],
+	[34, 54, 24, 34, 55, 25],
+	[20, 45, 15, 61, 46, 16]
+];
+
+QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+	
+	var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+	
+	if (rsBlock === undefined) {
+		throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+	}
+
+	var length = rsBlock.length / 3;
+	
+	var list = [];
+	
+	for (var i = 0; i < length; i++) {
+
+		var count = rsBlock[i * 3 + 0];
+		var totalCount = rsBlock[i * 3 + 1];
+		var dataCount  = rsBlock[i * 3 + 2];
+
+		for (var j = 0; j < count; j++) {
+			list.push(new QRRSBlock(totalCount, dataCount) );	
+		}
+	}
+	
+	return list;
+};
+
+QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+
+	switch(errorCorrectLevel) {
+	case QRErrorCorrectLevel.L :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+	case QRErrorCorrectLevel.M :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+	case QRErrorCorrectLevel.Q :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+	case QRErrorCorrectLevel.H :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+	default :
+		return undefined;
+	}
+};
+
+module.exports = QRRSBlock;
+
+};
+M['QRUtil']=function(module,exports,require){var QRMode = require('./QRMode');
+var QRPolynomial = require('./QRPolynomial');
+var QRMath = require('./QRMath');
+var QRMaskPattern = require('./QRMaskPattern');
+
+var QRUtil = {
+
+    PATTERN_POSITION_TABLE : [
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50],
+        [6, 30, 54],        
+        [6, 32, 58],
+        [6, 34, 62],
+        [6, 26, 46, 66],
+        [6, 26, 48, 70],
+        [6, 26, 50, 74],
+        [6, 30, 54, 78],
+        [6, 30, 56, 82],
+        [6, 30, 58, 86],
+        [6, 34, 62, 90],
+        [6, 28, 50, 72, 94],
+        [6, 26, 50, 74, 98],
+        [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106],
+        [6, 32, 58, 84, 110],
+        [6, 30, 58, 86, 114],
+        [6, 34, 62, 90, 118],
+        [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126],
+        [6, 26, 52, 78, 104, 130],
+        [6, 30, 56, 82, 108, 134],
+        [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142],
+        [6, 34, 62, 90, 118, 146],
+        [6, 30, 54, 78, 102, 126, 150],
+        [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158],
+        [6, 32, 58, 84, 110, 136, 162],
+        [6, 26, 54, 82, 110, 138, 166],
+        [6, 30, 58, 86, 114, 142, 170]
+    ],
+
+    G15 : (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
+    G18 : (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0),
+    G15_MASK : (1 << 14) | (1 << 12) | (1 << 10)    | (1 << 4) | (1 << 1),
+
+    getBCHTypeInfo : function(data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );    
+        }
+        return ( (data << 10) | d) ^ QRUtil.G15_MASK;
+    },
+
+    getBCHTypeNumber : function(data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );    
+        }
+        return (data << 12) | d;
+    },
+
+    getBCHDigit : function(data) {
+
+        var digit = 0;
+
+        while (data !== 0) {
+            digit++;
+            data >>>= 1;
+        }
+
+        return digit;
+    },
+
+    getPatternPosition : function(typeNumber) {
+        return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+    },
+
+    getMask : function(maskPattern, i, j) {
+        
+        switch (maskPattern) {
+            
+        case QRMaskPattern.PATTERN000 : return (i + j) % 2 === 0;
+        case QRMaskPattern.PATTERN001 : return i % 2 === 0;
+        case QRMaskPattern.PATTERN010 : return j % 3 === 0;
+        case QRMaskPattern.PATTERN011 : return (i + j) % 3 === 0;
+        case QRMaskPattern.PATTERN100 : return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 === 0;
+        case QRMaskPattern.PATTERN101 : return (i * j) % 2 + (i * j) % 3 === 0;
+        case QRMaskPattern.PATTERN110 : return ( (i * j) % 2 + (i * j) % 3) % 2 === 0;
+        case QRMaskPattern.PATTERN111 : return ( (i * j) % 3 + (i + j) % 2) % 2 === 0;
+
+        default :
+            throw new Error("bad maskPattern:" + maskPattern);
+        }
+    },
+
+    getErrorCorrectPolynomial : function(errorCorrectLength) {
+
+        var a = new QRPolynomial([1], 0);
+
+        for (var i = 0; i < errorCorrectLength; i++) {
+            a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0) );
+        }
+
+        return a;
+    },
+
+    getLengthInBits : function(mode, type) {
+
+        if (1 <= type && type < 10) {
+
+            // 1 - 9
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 10;
+            case QRMode.MODE_ALPHA_NUM  : return 9;
+            case QRMode.MODE_8BIT_BYTE  : return 8;
+            case QRMode.MODE_KANJI      : return 8;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 27) {
+
+            // 10 - 26
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 12;
+            case QRMode.MODE_ALPHA_NUM  : return 11;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 10;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 41) {
+
+            // 27 - 40
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 14;
+            case QRMode.MODE_ALPHA_NUM  : return 13;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 12;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else {
+            throw new Error("type:" + type);
+        }
+    },
+
+    getLostPoint : function(qrCode) {
+        
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0; 
+        var col = 0;
+
+        
+        // LEVEL1
+        
+        for (row = 0; row < moduleCount; row++) {
+
+            for (col = 0; col < moduleCount; col++) {
+
+                var sameCount = 0;
+                var dark = qrCode.isDark(row, col);
+
+                for (var r = -1; r <= 1; r++) {
+
+                    if (row + r < 0 || moduleCount <= row + r) {
+                        continue;
+                    }
+
+                    for (var c = -1; c <= 1; c++) {
+
+                        if (col + c < 0 || moduleCount <= col + c) {
+                            continue;
+                        }
+
+                        if (r === 0 && c === 0) {
+                            continue;
+                        }
+
+                        if (dark === qrCode.isDark(row + r, col + c) ) {
+                            sameCount++;
+                        }
+                    }
+                }
+
+                if (sameCount > 5) {
+                    lostPoint += (3 + sameCount - 5);
+                }
+            }
+        }
+
+        // LEVEL2
+
+        for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+                var count = 0;
+                if (qrCode.isDark(row,     col    ) ) count++;
+                if (qrCode.isDark(row + 1, col    ) ) count++;
+                if (qrCode.isDark(row,     col + 1) ) count++;
+                if (qrCode.isDark(row + 1, col + 1) ) count++;
+                if (count === 0 || count === 4) {
+                    lostPoint += 3;
+                }
+            }
+        }
+
+        // LEVEL3
+
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+                if (qrCode.isDark(row, col) && 
+                        !qrCode.isDark(row, col + 1) && 
+                         qrCode.isDark(row, col + 2) && 
+                         qrCode.isDark(row, col + 3) && 
+                         qrCode.isDark(row, col + 4) && 
+                        !qrCode.isDark(row, col + 5) && 
+                         qrCode.isDark(row, col + 6) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row + 1, col) &&
+                         qrCode.isDark(row + 2, col) &&
+                         qrCode.isDark(row + 3, col) &&
+                         qrCode.isDark(row + 4, col) &&
+                        !qrCode.isDark(row + 5, col) &&
+                         qrCode.isDark(row + 6, col) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        // LEVEL4
+        
+        var darkCount = 0;
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+                if (qrCode.isDark(row, col) ) {
+                    darkCount++;
+                }
+            }
+        }
+        
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+
+        return lostPoint;       
+    }
+
+};
+
+module.exports = QRUtil;
+
+};
+M['index']=function(module,exports,require){//---------------------------------------------------------------------
+// QRCode for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//   http://www.opensource.org/licenses/mit-license.php
+//
+// The word "QR Code" is registered trademark of 
+// DENSO WAVE INCORPORATED
+//   http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+// Modified to work in node for this project (and some refactoring)
+//---------------------------------------------------------------------
+
+var QR8bitByte = require('./QR8bitByte');
+var QRUtil = require('./QRUtil');
+var QRPolynomial = require('./QRPolynomial');
+var QRRSBlock = require('./QRRSBlock');
+var QRBitBuffer = require('./QRBitBuffer');
+
+function QRCode(typeNumber, errorCorrectLevel) {
+	this.typeNumber = typeNumber;
+	this.errorCorrectLevel = errorCorrectLevel;
+	this.modules = null;
+	this.moduleCount = 0;
+	this.dataCache = null;
+	this.dataList = [];
+}
+
+QRCode.prototype = {
+	
+	addData : function(data) {
+		var newData = new QR8bitByte(data);
+		this.dataList.push(newData);
+		this.dataCache = null;
+	},
+	
+	isDark : function(row, col) {
+		if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+			throw new Error(row + "," + col);
+		}
+		return this.modules[row][col];
+	},
+
+	getModuleCount : function() {
+		return this.moduleCount;
+	},
+	
+	make : function() {
+		// Calculate automatically typeNumber if provided is < 1
+		if (this.typeNumber < 1 ){
+			var typeNumber = 1;
+			for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+				var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+
+				var buffer = new QRBitBuffer();
+				var totalDataCount = 0;
+				for (var i = 0; i < rsBlocks.length; i++) {
+					totalDataCount += rsBlocks[i].dataCount;
+				}
+
+				for (var x = 0; x < this.dataList.length; x++) {
+					var data = this.dataList[x];
+					buffer.put(data.mode, 4);
+					buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+					data.write(buffer);
+				}
+				if (buffer.getLengthInBits() <= totalDataCount * 8)
+					break;
+			}
+			this.typeNumber = typeNumber;
+		}
+		this.makeImpl(false, this.getBestMaskPattern() );
+	},
+	
+	makeImpl : function(test, maskPattern) {
+		
+		this.moduleCount = this.typeNumber * 4 + 17;
+		this.modules = new Array(this.moduleCount);
+		
+		for (var row = 0; row < this.moduleCount; row++) {
+			
+			this.modules[row] = new Array(this.moduleCount);
+			
+			for (var col = 0; col < this.moduleCount; col++) {
+				this.modules[row][col] = null;//(col + row) % 3;
+			}
+		}
+	
+		this.setupPositionProbePattern(0, 0);
+		this.setupPositionProbePattern(this.moduleCount - 7, 0);
+		this.setupPositionProbePattern(0, this.moduleCount - 7);
+		this.setupPositionAdjustPattern();
+		this.setupTimingPattern();
+		this.setupTypeInfo(test, maskPattern);
+		
+		if (this.typeNumber >= 7) {
+			this.setupTypeNumber(test);
+		}
+	
+		if (this.dataCache === null) {
+			this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+		}
+	
+		this.mapData(this.dataCache, maskPattern);
+	},
+
+	setupPositionProbePattern : function(row, col)  {
+		
+		for (var r = -1; r <= 7; r++) {
+			
+			if (row + r <= -1 || this.moduleCount <= row + r) continue;
+			
+			for (var c = -1; c <= 7; c++) {
+				
+				if (col + c <= -1 || this.moduleCount <= col + c) continue;
+				
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) || 
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) || 
+                     (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+					this.modules[row + r][col + c] = true;
+				} else {
+					this.modules[row + r][col + c] = false;
+				}
+			}		
+		}		
+	},
+	
+	getBestMaskPattern : function() {
+	
+		var minLostPoint = 0;
+		var pattern = 0;
+	
+		for (var i = 0; i < 8; i++) {
+			
+			this.makeImpl(true, i);
+	
+			var lostPoint = QRUtil.getLostPoint(this);
+	
+			if (i === 0 || minLostPoint >  lostPoint) {
+				minLostPoint = lostPoint;
+				pattern = i;
+			}
+		}
+	
+		return pattern;
+	},
+	
+	createMovieClip : function(target_mc, instance_name, depth) {
+	
+		var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+		var cs = 1;
+	
+		this.make();
+
+		for (var row = 0; row < this.modules.length; row++) {
+			
+			var y = row * cs;
+			
+			for (var col = 0; col < this.modules[row].length; col++) {
+	
+				var x = col * cs;
+				var dark = this.modules[row][col];
+			
+				if (dark) {
+					qr_mc.beginFill(0, 100);
+					qr_mc.moveTo(x, y);
+					qr_mc.lineTo(x + cs, y);
+					qr_mc.lineTo(x + cs, y + cs);
+					qr_mc.lineTo(x, y + cs);
+					qr_mc.endFill();
+				}
+			}
+		}
+		
+		return qr_mc;
+	},
+
+	setupTimingPattern : function() {
+		
+		for (var r = 8; r < this.moduleCount - 8; r++) {
+			if (this.modules[r][6] !== null) {
+				continue;
+			}
+			this.modules[r][6] = (r % 2 === 0);
+		}
+	
+		for (var c = 8; c < this.moduleCount - 8; c++) {
+			if (this.modules[6][c] !== null) {
+				continue;
+			}
+			this.modules[6][c] = (c % 2 === 0);
+		}
+	},
+	
+	setupPositionAdjustPattern : function() {
+	
+		var pos = QRUtil.getPatternPosition(this.typeNumber);
+		
+		for (var i = 0; i < pos.length; i++) {
+		
+			for (var j = 0; j < pos.length; j++) {
+			
+				var row = pos[i];
+				var col = pos[j];
+				
+				if (this.modules[row][col] !== null) {
+					continue;
+				}
+				
+				for (var r = -2; r <= 2; r++) {
+				
+					for (var c = -2; c <= 2; c++) {
+					
+						if (Math.abs(r) === 2 || 
+                            Math.abs(c) === 2 ||
+                            (r === 0 && c === 0) ) {
+							this.modules[row + r][col + c] = true;
+						} else {
+							this.modules[row + r][col + c] = false;
+						}
+					}
+				}
+			}
+		}
+	},
+	
+	setupTypeNumber : function(test) {
+	
+		var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+	
+		for (var i = 0; i < 18; i++) {
+			mod = (!test && ( (bits >> i) & 1) === 1);
+			this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+		}
+	
+		for (var x = 0; x < 18; x++) {
+			mod = (!test && ( (bits >> x) & 1) === 1);
+			this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+		}
+	},
+	
+	setupTypeInfo : function(test, maskPattern) {
+	
+		var data = (this.errorCorrectLevel << 3) | maskPattern;
+		var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+	
+		// vertical		
+		for (var v = 0; v < 15; v++) {
+	
+			mod = (!test && ( (bits >> v) & 1) === 1);
+	
+			if (v < 6) {
+				this.modules[v][8] = mod;
+			} else if (v < 8) {
+				this.modules[v + 1][8] = mod;
+			} else {
+				this.modules[this.moduleCount - 15 + v][8] = mod;
+			}
+		}
+	
+		// horizontal
+		for (var h = 0; h < 15; h++) {
+	
+			mod = (!test && ( (bits >> h) & 1) === 1);
+			
+			if (h < 8) {
+				this.modules[8][this.moduleCount - h - 1] = mod;
+			} else if (h < 9) {
+				this.modules[8][15 - h - 1 + 1] = mod;
+			} else {
+				this.modules[8][15 - h - 1] = mod;
+			}
+		}
+	
+		// fixed module
+		this.modules[this.moduleCount - 8][8] = (!test);
+	
+	},
+	
+	mapData : function(data, maskPattern) {
+		
+		var inc = -1;
+		var row = this.moduleCount - 1;
+		var bitIndex = 7;
+		var byteIndex = 0;
+		
+		for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+	
+			if (col === 6) col--;
+	
+			while (true) {
+	
+				for (var c = 0; c < 2; c++) {
+					
+					if (this.modules[row][col - c] === null) {
+						
+						var dark = false;
+	
+						if (byteIndex < data.length) {
+							dark = ( ( (data[byteIndex] >>> bitIndex) & 1) === 1);
+						}
+	
+						var mask = QRUtil.getMask(maskPattern, row, col - c);
+	
+						if (mask) {
+							dark = !dark;
+						}
+						
+						this.modules[row][col - c] = dark;
+						bitIndex--;
+	
+						if (bitIndex === -1) {
+							byteIndex++;
+							bitIndex = 7;
+						}
+					}
+				}
+								
+				row += inc;
+	
+				if (row < 0 || this.moduleCount <= row) {
+					row -= inc;
+					inc = -inc;
+					break;
+				}
+			}
+		}
+		
+	}
+
+};
+
+QRCode.PAD0 = 0xEC;
+QRCode.PAD1 = 0x11;
+
+QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+	
+	var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+	
+	var buffer = new QRBitBuffer();
+	
+	for (var i = 0; i < dataList.length; i++) {
+		var data = dataList[i];
+		buffer.put(data.mode, 4);
+		buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+		data.write(buffer);
+	}
+
+	// calc num max data.
+	var totalDataCount = 0;
+	for (var x = 0; x < rsBlocks.length; x++) {
+		totalDataCount += rsBlocks[x].dataCount;
+	}
+
+	if (buffer.getLengthInBits() > totalDataCount * 8) {
+		throw new Error("code length overflow. (" + 
+            buffer.getLengthInBits() + 
+            ">" +  
+            totalDataCount * 8 + 
+            ")");
+	}
+
+	// end code
+	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+		buffer.put(0, 4);
+	}
+
+	// padding
+	while (buffer.getLengthInBits() % 8 !== 0) {
+		buffer.putBit(false);
+	}
+
+	// padding
+	while (true) {
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD0, 8);
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD1, 8);
+	}
+
+	return QRCode.createBytes(buffer, rsBlocks);
+};
+
+QRCode.createBytes = function(buffer, rsBlocks) {
+
+	var offset = 0;
+	
+	var maxDcCount = 0;
+	var maxEcCount = 0;
+	
+	var dcdata = new Array(rsBlocks.length);
+	var ecdata = new Array(rsBlocks.length);
+	
+	for (var r = 0; r < rsBlocks.length; r++) {
+
+		var dcCount = rsBlocks[r].dataCount;
+		var ecCount = rsBlocks[r].totalCount - dcCount;
+
+		maxDcCount = Math.max(maxDcCount, dcCount);
+		maxEcCount = Math.max(maxEcCount, ecCount);
+		
+		dcdata[r] = new Array(dcCount);
+		
+		for (var i = 0; i < dcdata[r].length; i++) {
+			dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+		}
+		offset += dcCount;
+		
+		var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+		var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+		var modPoly = rawPoly.mod(rsPoly);
+		ecdata[r] = new Array(rsPoly.getLength() - 1);
+		for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+			ecdata[r][x] = (modIndex >= 0)? modPoly.get(modIndex) : 0;
+		}
+
+	}
+	
+	var totalCodeCount = 0;
+	for (var y = 0; y < rsBlocks.length; y++) {
+		totalCodeCount += rsBlocks[y].totalCount;
+	}
+
+	var data = new Array(totalCodeCount);
+	var index = 0;
+
+	for (var z = 0; z < maxDcCount; z++) {
+		for (var s = 0; s < rsBlocks.length; s++) {
+			if (z < dcdata[s].length) {
+				data[index++] = dcdata[s][z];
+			}
+		}
+	}
+
+	for (var xx = 0; xx < maxEcCount; xx++) {
+		for (var t = 0; t < rsBlocks.length; t++) {
+			if (xx < ecdata[t].length) {
+				data[index++] = ecdata[t][xx];
+			}
+		}
+	}
+
+	return data;
+
+};
+
+module.exports = QRCode;
+
+};
+return {QRCode:R("index"),ECL:R("QRErrorCorrectLevel")}})();
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const bal=c=>(c.entries||[]).reduce((s,e)=>s+(e.t==='u'?+e.a:-e.a),0);
+const fmtD=ms=>{const d=new Date(ms);return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+' · '+d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})};
+const mName=ms=>{const d=new Date(ms);try{return d.toLocaleDateString('gu-IN',{month:'long',year:'numeric'})}catch(e){return (d.getMonth()+1)+'/'+d.getFullYear()}};
+const ph10=p=>String(p||'').replace(/\D/g,'').slice(-10);
+const DEF_SHOP='મારી દુકાન';
+const DEF_TPL='નમસ્તે {નામ},\n{દુકાન} માં આપના ખાતે {રકમ} ઉધાર બાકી છે.\nઅનુકૂળતાએ ચૂકવી આપશો.\nઆભાર 🙏';
+const ITEMS=['ખાંડ','તેલ','ચોખા','ઘઉંનો લોટ','બાજરીનો લોટ','તુવેર દાળ','મગ દાળ','ચણા દાળ','ચણા','મગ','ચા','કોફી','દૂધ','દહીં','ઘી','ગોળ','મીઠું','મરચું','હળદર','ધાણાજીરું','જીરું','રાઈ','પૌંઆ','સોજી','બેસન','પાપડ','બિસ્કિટ','નમકીન','બ્રેડ','ઈંડા','મેગી','સાબુ','ડિટર્જન્ટ','વાસણનો સાબુ','શેમ્પૂ','ટૂથપેસ્ટ','માચિસ','અગરબત્તી','માથાનું તેલ','ઠંડું પીણું'];
+let customers=[],settings=null,loaded=false,cur=null,store=null,mOff=0,lockMode=null,unlocked=false;
+try{unlocked=sessionStorage.getItem('udhar-open')==='1'}catch(e){}
+const shop=()=>(settings&&settings.shop)||DEF_SHOP;
+const waLink=(phone,text)=>{const p=ph10(phone);return (p.length===10?'https://wa.me/91'+p:'https://wa.me/')+'?text='+encodeURIComponent(text)};
+const DAY=864e5;
+const oldD=()=>+(settings&&settings.oldDays)||30;
+const limitOf=c=>+c.limit||+(settings&&settings.defLimit)||0;
+const upiLine=()=>settings&&settings.upi?'\nUPI થી ચૂકવી શકો: '+settings.upi:'';
+function ageDays(c){if(bal(c)<=0)return 0;const es=c.entries||[];const j=es.filter(e=>e.t==='j');
+  const since=j.length?Math.max(...j.map(e=>e.d)):Math.min(...es.filter(e=>e.t==='u').map(e=>e.d));
+  return isFinite(since)?Math.floor((Date.now()-since)/DAY):0}
+function tags(c){const a=ageDays(c),l=limitOf(c);let h='';
+  if(a>=oldD())h+=`<span class="tag">${a} દિવસથી ચુકવણી નથી</span>`;
+  if(l&&bal(c)>l)h+=`<span class="tag w">મર્યાદા પાર</span>`;return h}
+const dIso=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dayStart=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
+const remindText=c=>{const t=(settings&&settings.tpl)||DEF_TPL;const up=settings&&settings.upi||'';
+  let m=t.replace(/\{નામ\}/g,c.name).replace(/\{દુકાન\}/g,shop()).replace(/\{રકમ\}/g,rs(Math.max(0,bal(c)))).replace(/\{UPI\}/g,up);
+  return t.includes('{UPI}')?m:m+upiLine()};
+function statement(c){const es=(c.entries||[]).slice().sort((a,b)=>a.d-b.d);let run=0,from=0;
+  es.forEach((e,i)=>{run+=e.t==='u'?+e.a:-e.a;if(run<=0)from=i+1});
+  let list=es.slice(from);if(!list.length)list=es.slice(-10);const more=list.length>40;if(more)list=list.slice(-40);
+  const ln=list.map(e=>`${new Date(e.d).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}: ${e.t==='u'?'ઉધાર':'જમા'} ${rs(e.a)}${e.n?' – '+e.n:''}`);
+  return `${shop()}\n${c.name} નો હિસાબ${more?' (છેલ્લી 40 એન્ટ્રી)':''}\n----------------\n${ln.join('\n')||'કોઈ એન્ટ્રી નથી'}\n----------------\nકુલ બાકી: ${rs(Math.max(0,bal(c)))}${upiLine()}\nઆભાર 🙏`}
+async function hp(p){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('udhar:'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=7;for(const ch of 'udhar:'+p)h=(h*31+ch.charCodeAt(0))|0;return 'x'+h}}
+
+/* ---------- storage ----------
+   Firebase Firestore (live, works offline, syncs when the net returns):
+     customers/<id>  {name, phone, limit, created, by, entries:[...]}   one doc per customer, entries inside
+     meta/shop       shop settings      trash/<id>  30-day undo      config/members  who may open the shop
+   Login: Google. Access: owner email (config.js) + emails the owner adds.
+   ?demo → this browser only, no login (for trying it out). */
+let me=null,myName='',myEmail='',isOwnerV=false,canWrite=true,meta={},priv={},trashDocs=[],knownE=null,names={},
+    authReady=false,authUser=null,denied=false,members={emails:[]},pending=false,fb=null,demo=/[?&]demo\b/.test(location.search);
+function rowsOf(snap){const l=Array.isArray(snap)?snap:(snap&&(snap.docs||snap.rows))||[];
+  return l.map(d=>{const v=typeof d.data==='function'?d.data():(d.data&&typeof d.data==='object'?d.data:d);return v&&typeof v==='object'?Object.assign({},v,{id:v.id||d.id}):null}).filter(Boolean)}
+const newId=(p)=>(p||'c')+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const custDoc=c=>({id:c.id,name:c.name,phone:c.phone||'',limit:+c.limit||0,created:c.created||Date.now(),by:c.by||me||null});
+const clean=o=>JSON.parse(JSON.stringify(o));
+const PK='udhar-priv-v1';
+const localPriv=()=>{try{return JSON.parse(localStorage.getItem(PK)||'null')}catch(e){return null}};
+function localStore(){
+  const K='udhar-demo-v1';
+  const read=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}};
+  const write=o=>{try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}};
+  let cb=()=>{};const vals=x=>Object.values(x||{});
+  const emit=()=>{const o=read();cb({customers:vals(o.customers),entries:vals(o.entries),meta:vals(o.meta),trash:vals(o.trash),priv:vals(o.priv)})};
+  me='demo';myName='તમે';authReady=true;authUser={};isOwnerV=true;
+  return {kind:'local',sub(f){cb=f;emit()},
+    put(col,d){const o=read();(o[col]=o[col]||{})[d.id]=clean(d);write(o);emit()},
+    del(col,id){const o=read();if(o[col])delete o[col][id];write(o);emit()},
+    putPriv(d){this.put('priv',d)}};
+}
+async function fbStore(){
+  const C=window.UDHAR_CONFIG,B='https://www.gstatic.com/firebasejs/12.18.0/';
+  const [A,AU,FS]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+  const app=A.initializeApp(C.firebase);const auth=AU.getAuth(app);
+  let db;try{db=FS.initializeFirestore(app,{localCache:FS.persistentLocalCache({tabManager:FS.persistentMultipleTabManager()})})}catch(e){db=FS.getFirestore(app)}
+  fb={AU,FS,auth,db,owner:String(C.ownerEmail||'').trim().toLowerCase()};
+  let unsubs=[],entryCid={},serverIds=new Set(),deletingC=new Set(),chain=Promise.resolve();
+  const fail=e=>{console.log('write failed',e);const c=e&&e.code||'';
+    flash(/permission/.test(c)?'તમને ફેરફારની મંજૂરી નથી':'સેવ ન થયું — ઇન્ટરનેટ આવે એટલે ફરી પ્રયત્ન કરો')};
+  const tx=fn=>{chain=chain.then(()=>FS.runTransaction(db,fn)).catch(fail);return chain};
+  const cref=id=>FS.doc(db,'customers',id);
+  return {kind:'fb',
+    sub(f){let retry=null;const attach=u=>{unsubs.forEach(x=>{try{x()}catch(e){}});unsubs=[];clearTimeout(retry);
+      authReady=true;authUser=u;denied=false;loaded=false;knownE=null;lockMode=lockMode==='denied'?'denied':lockMode;
+      if(!u){me=null;gate();return}
+      me=u.uid;myName=u.displayName||u.email||'';myEmail=String(u.email||'').toLowerCase();isOwnerV=!!fb.owner&&myEmail===fb.owner;
+      const st={},seen=new Set(),need=4;
+      const fire=()=>{if(seen.size>=need){const ent=[];entryCid={};
+        (st.customers||[]).forEach(c=>(c.entries||[]).forEach(e=>{if(e&&e.id){ent.push(Object.assign({},e,{cid:c.id}));entryCid[e.id]=c.id}}));
+        f({customers:(st.customers||[]).map(c=>{const x=Object.assign({},c);delete x.entries;return x}),entries:ent,meta:st.meta||[],trash:st.trash||[],priv:[localPriv()||{id:'_settings'}]})}};
+      const deny=e=>{console.log(e);if(e&&/permission/.test(e.code||'')&&!denied){denied=true;unsubs.forEach(x=>{try{x()}catch(_){}});unsubs=[];gate();
+        clearTimeout(retry);retry=setTimeout(()=>{if(denied&&authUser===u)attach(u)},15000)}};
+      fb.recheck=()=>attach(u);
+      unsubs.push(FS.onSnapshot(FS.doc(db,'config','members'),d=>{members=d.exists()?d.data():{emails:[]};
+        if(!d.exists()&&isOwnerV)FS.setDoc(FS.doc(db,'config','members'),{emails:[],owner:myEmail}).catch(fail);
+        seen.add('members');fire()},deny));
+      unsubs.push(FS.onSnapshot(FS.collection(db,'customers'),{includeMetadataChanges:true},x=>{
+        st.customers=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}));
+        if(!x.metadata.hasPendingWrites)serverIds=new Set(st.customers.flatMap(c=>(c.entries||[]).map(e=>e.id)));
+        pending=x.metadata.hasPendingWrites;seen.add('customers');fire()},deny));
+      unsubs.push(FS.onSnapshot(FS.collection(db,'meta'),x=>{st.meta=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}));seen.add('meta');fire()},deny));
+      unsubs.push(FS.onSnapshot(FS.collection(db,'trash'),x=>{st.trash=x.docs.map(d=>Object.assign({},d.data(),{id:d.id}));seen.add('trash');fire()},deny));
+      gate()};AU.onAuthStateChanged(auth,attach)},
+    put(col,d){d=clean(d);
+      if(col==='entries'){const ref=cref(d.cid);entryCid[d.id]=d.cid;const e=Object.assign({},d);delete e.cid;
+        if(!serverIds.has(d.id)){FS.setDoc(ref,{entries:FS.arrayUnion(e)},{merge:true}).catch(fail);return}
+        tx(async t=>{const s=await t.get(ref);if(!s.exists())return;const arr=s.data().entries||[];const i=arr.findIndex(x=>x.id===e.id);
+          if(i>=0)arr[i]=e;else arr.push(e);t.update(ref,{entries:arr})});return}
+      if(col==='customers'){deletingC.delete(d.id);FS.setDoc(cref(d.id),d,{merge:true}).catch(fail);return}
+      if(col==='customersFull'){FS.setDoc(cref(d.id),d).catch(fail);return}
+      FS.setDoc(FS.doc(db,col,d.id),d).catch(fail)},
+    del(col,id){
+      if(col==='entries'){const cid=entryCid[id];if(!cid||deletingC.has(cid))return;const ref=cref(cid);
+        tx(async t=>{const s=await t.get(ref);if(!s.exists())return;t.update(ref,{entries:(s.data().entries||[]).filter(x=>x.id!==id)})});return}
+      if(col==='customers'){deletingC.add(id);FS.deleteDoc(cref(id)).catch(fail);return}
+      FS.deleteDoc(FS.doc(db,col,id)).catch(fail)},
+    putPriv(d){try{localStorage.setItem(PK,JSON.stringify(d))}catch(e){}},
+    login(){return AU.signInWithPopup(auth,new AU.GoogleAuthProvider())},
+    logout(){return AU.signOut(auth)},
+    setMembers(m){return FS.setDoc(FS.doc(db,'config','members'),clean(m)).catch(fail)}};
+}
+function setMeta(f){meta=Object.assign({id:'shop'},meta,f);settings=Object.assign({},settings,f);store.put('meta',meta)}
+function setPriv(f){priv=Object.assign({id:'_settings'},priv,f);settings=Object.assign({},settings,f);store.putPriv(priv)}
+function onData(S){loaded=true;
+  priv=(S.priv||[]).find(x=>x&&x.id==='_settings')||priv||{};
+  meta=(S.meta||[]).find(x=>x.id==='shop')||meta||{};
+  settings=Object.assign({},meta,{lastBackup:priv.lastBackup});
+  const es=(S.entries||[]).filter(e=>e&&e.cid&&(e.t==='u'||e.t==='j')&&+e.a>0);
+  es.forEach(e=>{if(e.by&&e.bn)names[e.by]=e.bn;if(e.mb&&e.mbn)names[e.mb]=e.mbn});
+  const byC={};es.forEach(e=>{(byC[e.cid]=byC[e.cid]||[]).push(e)});
+  customers=(S.customers||[]).filter(c=>c&&c.name).map(c=>Object.assign({},c,{entries:(byC[c.id]||[]).sort((a,b)=>a.d-b.d)}));
+  trashDocs=S.trash||[];
+  if(knownE&&lockMode==='open'){const nw=es.filter(e=>!knownE.has(e.id)&&e.by&&e.by!==me);
+    if(nw.length===1){const e=nw[0],c=customers.find(x=>x.id===e.cid);if(c)flash(`${who(e.by)}: ${c.name} — ${e.t==='u'?'ઉધાર':'જમા'} ${rs(e.a)}`)}
+    else if(nw.length>1)flash(`${nw.length} નવી એન્ટ્રી આવી`)}
+  knownE=new Set(es.map(e=>e.id));
+  if(canWrite){const cut=Date.now()-30*DAY;trashDocs.filter(t=>t.at<cut).forEach(t=>store.del('trash',t.id))}
+  document.querySelectorAll('.shopN').forEach(h=>h.textContent=shop());document.title=shop();
+  gate();render()}
+const who=id=>!id?'કોઈ':id===me?'તમે':(names[id]||'મિત્ર');
+function resolveNames(){}
+function start(s){store=s;s.sub(l=>onData(l))}
+(async()=>{const C=window.UDHAR_CONFIG;
+  const ready=C&&C.firebase&&C.firebase.apiKey&&!/PASTE|અહીં/.test(String(C.firebase.apiKey));
+  if(demo||!ready){if(demo)return start(localStore());lockMode='cfg';$('#lockBody').innerHTML=`<h2>Firebase ની માહિતી બાકી છે</h2>
+    <p class="hint">config.js ફાઇલમાં Firebase ની માહિતી અને તમારો ઇમેઇલ નાખો (SETUP ફાઇલમાં પગલાં છે).</p>
+    <a class="btn ghost" style="display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)" href="?demo">ત્યાં સુધી ડેમો જુઓ</a>`;return}
+  try{start(await fbStore())}catch(e){console.log(e);$('#lockBody').innerHTML='<h2>ખૂલ્યું નહીં</h2><p class="hint">ઇન્ટરનેટ તપાસીને પાનું ફરી ખોલો.</p>'}})();
+
+/* ---------- login: Google account ---------- */
+function gate(){
+  const mode=!authReady?'load':!authUser?'login':denied?'denied':!loaded?'load':'open';
+  if(mode===lockMode)return;const was=lockMode;lockMode=mode;
+  $('#lock').hidden=mode==='open';$('#app').hidden=mode!=='open';
+  const L=$('#lockBody');
+  if(mode==='load')L.innerHTML='<p class="hint" style="text-align:center">લોડ થાય છે…</p>';
+  if(mode==='login'){L.innerHTML=`<h2>લૉગિન</h2><p class="hint">તમારા Google (Gmail) ખાતાથી લૉગિન કરો. દુકાનના માલિકે ઉમેરેલા લોકો જ હિસાબ જોઈ શકે છે.</p>
+    <button class="btn prim" id="gLogin">Google થી લૉગિન કરો</button><div class="err" id="lErr"></div>`;
+    $('#gLogin').addEventListener('click',()=>{$('#lErr').textContent='';store.login().catch(e=>{const c=e&&e.code||'';
+      $('#lErr').textContent=/popup-blocked/.test(c)?'Popup બંધ છે — બ્રાઉઝરમાં popup ની મંજૂરી આપીને ફરી દબાવો':/unauthorized-domain/.test(c)?'આ વેબસાઇટ Firebase માં ઉમેરાઈ નથી (SETUP પગલું ૫ જુઓ)':/cancelled|closed/.test(c)?'':'લૉગિન ન થયું — ફરી પ્રયત્ન કરો'})})}
+  if(mode==='denied'){L.innerHTML=`<h2>હજી મંજૂરી નથી</h2><p>તમારો ઇમેઇલ <b>${esc(myEmail)}</b> આ દુકાનમાં ઉમેરાયો નથી.</p>
+    <p class="hint">દુકાનના માલિકને કહો: મેનુ → “મિત્રો (ઍક્સેસ)” માં આ ઇમેઇલ ઉમેરે. ઉમેરે એટલે આ પાનું આપમેળે ખૂલી જશે.</p>
+    <button class="btn prim" id="gRe">ફરી તપાસો</button><button class="btn ghost" id="gOut">બીજા ખાતાથી લૉગિન કરો</button>`;
+    $('#gOut').addEventListener('click',()=>store.logout());$('#gRe').addEventListener('click',()=>{lockMode=null;if(fb.recheck)fb.recheck()})}
+  if(mode==='open'&&was!=='open')route();
+}
+function doLock(){confirmBox('લૉગ આઉટ કરવું છે?','ફરી ખોલવા Google થી લૉગિન કરવું પડશે.','હા, લૉગ આઉટ',()=>{showHome();if(store.logout)store.logout();else location.reload()})}
+
+/* ---------- home: all customers + udhaar column ---------- */
+function render(){
+  if(lockMode!=='open')return;
+  const owing=customers.filter(c=>bal(c)>0);
+  $('#tot').textContent=rs(owing.reduce((s,c)=>s+bal(c),0));
+  const olds=owing.filter(c=>ageDays(c)>=oldD()).length;
+  $('#totsub').textContent=customers.length?`${owing.length} ગ્રાહક પાસે બાકી${olds?` · ${olds} ગ્રાહક ${oldD()}+ દિવસ જૂના`:''} · કુલ ${customers.length} ગ્રાહક`:'હજી કોઈ ગ્રાહક નથી';
+  const q=$('#q').value.trim().toLowerCase();
+  const m=c=>!q||c.name.toLowerCase().includes(q)||ph10(c.phone).includes(q);
+  const all=customers.filter(m).sort((a,b)=>a.name.localeCompare(b.name,'gu'));
+  const us=owing.filter(m).sort((a,b)=>bal(b)-bal(a));
+  $('#nA').textContent=customers.length;$('#nU').textContent=owing.length;
+  $('#tA').textContent=`બધા ગ્રાહકો (${customers.length})`;$('#tU').textContent=`ઉધાર લિસ્ટ (${owing.length})`;
+  $('#list').innerHTML=all.length?all.map(c=>{const b=bal(c);const last=(c.entries||[]).slice(-1)[0];
+    return `<button class="row" data-id="${esc(c.id)}"><span class="av">${esc([...c.name.trim()][0]||'?')}</span>
+    <span class="nm">${esc(c.name)}<small>${tags(c)||(ph10(c.phone)?esc(ph10(c.phone)):last?'છેલ્લે: '+esc(new Date(last.d).toLocaleDateString('en-IN',{day:'numeric',month:'short'})):'કોઈ હિસાબ નથી')}</small></span>
+    <span class="amt ${b>0?'r':b<0?'g':''}">${rs(Math.abs(b))}<small>${b>0?'બાકી':b<0?'એડવાન્સ':'પૂરું'}</small></span></button>`}).join('')
+    :`<div class="empty">${customers.length?'આ નામનો ગ્રાહક મળ્યો નથી':'“+ નવો ગ્રાહક” દબાવીને પહેલો ગ્રાહક ઉમેરો'}</div>`;
+  $('#ulist').innerHTML=us.length?us.map((c,i)=>{const w=waLink(c.phone,remindText(c));const last=(c.entries||[]).filter(e=>e.t==='u').slice(-1)[0];
+    return `<div class="urow"><button class="row" data-id="${esc(c.id)}"><span class="rk">${i+1}</span>
+    <span class="nm">${esc(c.name)}<small>${tags(c)||(last?'છેલ્લું ઉધાર: '+esc(new Date(last.d).toLocaleDateString('en-IN',{day:'numeric',month:'short'})):'')}</small></span>
+    <span class="amt r">${rs(bal(c))}</span></button>
+    <a class="wab" href="${esc(w)}" target="_blank" rel="noopener" aria-label="${esc(c.name)} ને WhatsApp કરો">WhatsApp</a></div>`}).join('')
+    :`<div class="empty">${owing.length?'મળ્યું નથી':'કોઈનું ઉધાર બાકી નથી'}</div>`;
+  if(cur){const c=customers.find(x=>x.id===cur);c?renderCust(c):showHome()}
+  if(!$('#month').hidden)renderMonth();
+  net();banner();resolveNames();
+  const ms=new Date();ms.setDate(1);ms.setHours(0,0,0,0);let mu=0,mj=0;
+  customers.forEach(c=>(c.entries||[]).forEach(x=>{if(x.d>=ms.getTime()){if(x.t==='u')mu+=+x.a;else mj+=+x.a}}));
+  $('#msum').innerHTML=`<b>આ મહિને ›</b>ઉધાર ${rs(mu)} · જમા ${rs(mj)}`;
+  const ds=dayStart();let tu=0,tj=0;customers.forEach(c=>(c.entries||[]).forEach(x=>{if(x.d>=ds){if(x.t==='u')tu+=+x.a;else tj+=+x.a}}));
+  $('#tsum').innerHTML=`<b>આજે ›</b>ઉધાર ${rs(tu)} · જમા ${rs(tj)}`;
+}
+$('#q').addEventListener('input',render);
+function show(v){['home','cust','month'].forEach(x=>$('#'+x).hidden=x!==v);$('#toast').classList.remove('on')}
+function route(){const h=location.hash.slice(1);
+  if(h==='grahak'&&cur&&customers.some(c=>c.id===cur))show('cust');
+  else if(h==='mahino'){show('month');renderMonth()}
+  else{cur=null;show('home')}
+  render();scrollTo(0,0)}
+function nav(h){if(location.hash!=='#'+h){try{location.hash=h}catch(e){}}route()}
+function goBack(){const b=location.hash;if(!b){route();return}history.back();setTimeout(()=>{if(location.hash===b){try{location.replace('#')}catch(e){}route()}},350)}
+addEventListener('hashchange',()=>{if(sh.classList.contains('on'))close();route()});
+function openCust(id){cur=id;nav('grahak')}
+$('#cols').addEventListener('click',e=>{const r=e.target.closest('.row');if(r)openCust(r.dataset.id)});
+const setTab=t=>{try{sessionStorage.setItem('udhar-tab',t)}catch(e){}$('#cols').dataset.tab=t;$('#tA').classList.toggle('on',t==='all');$('#tU').classList.toggle('on',t==='u')};
+$('#tA').addEventListener('click',()=>setTab('all'));$('#tU').addEventListener('click',()=>setTab('u'));
+try{if(sessionStorage.getItem('udhar-tab')==='u')setTab('u')}catch(e){}
+function showHome(){cur=null;if(location.hash){try{location.replace('#')}catch(e){}}show('home')}
+$('#back').addEventListener('click',goBack);
+
+/* ---------- customer page ---------- */
+function renderCust(c){
+  const b=bal(c);
+  $('#cName').textContent=c.name;
+  $('#cLab').textContent=b>0?'બાકી લેવાના':b<0?'ગ્રાહકના એડવાન્સ જમા':'હિસાબ પૂરો';
+  $('#cBal').textContent=rs(Math.abs(b));$('#cBal').className='big '+(b>0?'r':b<0?'g':'');
+  $('#wa').hidden=b<=0;$('#wa').href=waLink(c.phone,remindText(c));
+  $('#waS').hidden=!(c.entries||[]).length;$('#waS').href=waLink(c.phone,statement(c));
+  $('#qrB').hidden=b<=0;
+  const l=limitOf(c);
+  $('#cPh').textContent=(ph10(c.phone)?'મોબાઇલ: '+ph10(c.phone):'નંબર નથી (WhatsApp માં નામ પસંદ કરવું પડશે)')+(l?` · મર્યાદા ${rs(l)}`:'');
+  $('#cTags').innerHTML=tags(c);
+  const es=(c.entries||[]).map((e,i)=>({...e,i})).sort((a,b)=>b.d-a.d);
+  const mk=ms=>{const d=new Date(ms);return d.getFullYear()*12+d.getMonth()};
+  const mt={};es.forEach(e=>{const k=mk(e.d);mt[k]=mt[k]||{u:0,j:0};mt[k][e.t==='u'?'u':'j']+=+e.a});
+  let lastK=null;
+  $('#ents').innerHTML=(es.length?es.map(e=>{const k=mk(e.d);let h='';
+    if(k!==lastK){lastK=k;h=`<div class="mh"><b>${esc(mName(e.d))}</b><span>ઉધાર <b class="r">${rs(mt[k].u)}</b> · જમા <b class="g">${rs(mt[k].j)}</b></span></div>`}
+    return h+`<div class="e"><button class="edt" data-i="${e.i}" aria-label="એન્ટ્રી સુધારો"><b class="${e.t==='u'?'r':'g'}">${e.t==='u'?'ઉધાર':'જમા'} ${rs(e.a)} <span>✎</span></b><span>${e.n?esc(e.n)+' · ':''}${esc(fmtD(e.d))}${e.by&&e.by!==me?' · '+esc(who(e.by)):''}${e.m?' · સુધારેલ'+(e.mb&&e.mb!==me?' ('+esc(who(e.mb))+')':''):''}</span></button><button class="x" data-i="${e.i}" aria-label="આ એન્ટ્રી કાઢો">×</button></div>`}).join('')
+    :'<div class="empty">હજી કોઈ એન્ટ્રી નથી</div>');
+}
+let tt,undoFn=null;
+function flash(m,o){o=o||{};$('#tmsg').textContent=m;undoFn=o.undo||null;
+  $('#tact').innerHTML=(o.href?`<a href="${esc(o.href)}" target="_blank" rel="noopener">WhatsApp પર જણાવો</a> `:'')+(o.undo?'<button id="tund">પાછું લાવો</button>':'');
+  $('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),o.href?7000:4000)}
+$('#tact').addEventListener('click',e=>{if(e.target.id==='tund'&&undoFn){undoFn();undoFn=null}if(e.target.closest('#tact button,#tact a'))$('#toast').classList.remove('on')});
+
+/* ---------- sheets (forms + confirm) ---------- */
+const sh=$('#sh'),shc=$('#shc');let okFn=null;
+function open(html,onOk,danger){$('#toast').classList.remove('on');shc.innerHTML=html;shc.dataset.danger=danger?'1':'';okFn=onOk;sh.classList.add('on');const f=shc.querySelector('input,textarea');if(f)setTimeout(()=>f.focus(),50)}
+shc.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.chip){const n=shc.querySelector('#fN');n.value=(n.value?n.value+', ':'')+b.dataset.chip}
+  if(b.dataset.set){shc.querySelector('#fA').value=b.dataset.set}
+  if(b.dataset.add){const a=shc.querySelector('#fA');a.value=(+a.value||0)+ +b.dataset.add}
+  if(curF){
+    if(b.dataset.t){curF.t=b.dataset.t;curF.limitOk=false;paintForm(curF)}
+    if(b.dataset.pick){curF.cid=b.dataset.pick;curF.newName='';curF.limitOk=false;paintForm(curF);$('#fA').focus()}
+    if(b.dataset.newc!=null){curF.newName=b.dataset.newc;curF.cid=null;paintForm(curF);$('#fA').focus()}
+    if(b.id==='chg'){curF.cid=null;curF.newName='';curF.limitOk=false;paintForm(curF);setTimeout(()=>{const f=$('#fC');if(f)f.focus()},30)}
+    if(b.id==='mic')micClick();
+    if(b.id==='delE'){const c=customers.find(v=>v.id===curF.cid);if(c)askDelEntry(c,curF.ei);return}
+  }
+  if(b.dataset.oc){const id=b.dataset.oc;close();openCust(id);return}
+  if(b.id==='cancel')close();if(b.id==='ok'&&okFn)okFn();if(b.id==='delC')askDelCust()});
+shc.addEventListener('input',e=>{if(e.target.id==='fC'&&curF){curF.q=e.target.value;paintPick(curF)}
+  if(e.target.id==='fA'&&curF&&curF.limitOk){curF.limitOk=false;paintForm(curF)}});
+function close(){curF=null;if(dictNS&&dictNS.active())dictNS.stop().catch(()=>{});sh.classList.remove('on');shc.innerHTML='';okFn=null}
+sh.addEventListener('click',e=>{if(e.target===sh)close()});
+document.addEventListener('keydown',e=>{if(!sh.classList.contains('on'))return;if(e.key==='Escape')close();
+  if(e.key==='Enter'&&e.target.id==='fC'){e.preventDefault();const p=shc.querySelector('#pick button');if(p)p.click();return}
+  if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type!=='file'&&!shc.dataset.danger){e.preventDefault();const ok=shc.querySelector('#ok');if(ok)ok.click()}});
+function confirmBox(title,text,okLabel,fn){open(`<h3>${title}</h3><p>${text}</p>
+  <div class="two"><button class="btn ghost" id="cancel">ના, રહેવા દો</button><button class="btn bU" id="ok">${okLabel}</button></div>`,()=>{close();fn()},true)}
+
+function putEntry(c,e){const i=c.entries.findIndex(x=>x.id===e.id);if(i>=0)c.entries[i]=e;else c.entries.push(e);c.entries.sort((a,b)=>a.d-b.d);store.put('entries',e)}
+function dropEntry(c,e){c.entries=c.entries.filter(x=>x.id!==e.id);store.del('entries',e.id)}
+function askDelEntry(c,i){const en=(c.entries||[])[i];if(!en)return;
+  confirmBox('આ એન્ટ્રી કાઢી નાખવી છે?',`${esc(c.name)}: ${en.t==='u'?'ઉધાર':'જમા'} <b>${rs(en.a)}</b>${en.n?' ('+esc(en.n)+')':''} — ${esc(fmtD(en.d))}`,'હા, કાઢી નાખો',()=>{
+    const tid='t_'+en.id;store.put('trash',{id:tid,kind:'entry',cname:c.name,data:en,by:me,bn:myName,at:Date.now()});dropEntry(c,en);render();
+    flash('એન્ટ્રી કાઢી નાખી',{undo:()=>{const k=customers.find(v=>v.id===c.id);if(k){putEntry(k,en);store.del('trash',tid);render()}}})})}
+$('#ents').addEventListener('click',e=>{const c=customers.find(v=>v.id===cur);if(!c)return;
+  const x=e.target.closest('.x');if(x){askDelEntry(c,+x.dataset.i);return}
+  const ed=e.target.closest('.edt');if(ed){const en=c.entries[+ed.dataset.i];if(en)entryForm(en.t,c.id,+ed.dataset.i)}});
+
+function custForm(c){
+  open(`<h3>${c?'ગ્રાહક સુધારો':'નવો ગ્રાહક'}</h3>
+  <label for="fName">નામ</label><input id="fName" value="${esc(c?c.name:'')}" autocomplete="off">
+  <label for="fPh">મોબાઇલ નંબર (WhatsApp માટે)</label><input id="fPh" type="tel" inputmode="numeric" maxlength="14" value="${esc(c?c.phone:'')}">
+  <label for="fL">ઉધાર મર્યાદા ₹ (ખાલી = ${+(settings&&settings.defLimit)?'સેટિંગ પ્રમાણે '+rs(settings.defLimit):'મર્યાદા નહીં'})</label><input id="fL" type="number" inputmode="numeric" min="0" value="${c&&+c.limit?+c.limit:''}">
+  <div class="err" id="err"></div>
+  <div class="two"><button class="btn ghost" id="cancel">રદ કરો</button><button class="btn prim" id="ok">સેવ કરો</button></div>
+  ${c?'<button class="btn ghost" id="delC" style="color:var(--red)">આ ગ્રાહક કાઢી નાખો</button>':''}`,()=>{
+    const name=$('#fName').value.trim(),raw=$('#fPh').value.trim(),phone=ph10(raw);
+    if(!name)return $('#err').textContent='નામ લખો';
+    if(raw&&phone.length!==10)return $('#err').textContent='10 આંકડાનો મોબાઇલ નંબર લખો (અથવા ખાલી રાખો)';
+    if(customers.some(x=>x!==c&&x.name.trim().toLowerCase()===name.toLowerCase()))return $('#err').textContent='આ નામનો ગ્રાહક પહેલેથી છે';
+    const limit=Math.max(0,Math.round(+$('#fL').value||0));
+    const n=c?Object.assign(c,{name,phone,limit}):{id:newId('c'),name,phone,limit,entries:[],created:Date.now(),by:me};
+    if(!c)customers.push(n);store.put('customers',custDoc(n));close();if(!c)openCust(n.id);else render()});
+}
+function askDelCust(){const c=customers.find(v=>v.id===cur);if(!c)return;
+  confirmBox(`${esc(c.name)} ને કાઢી નાખવા છે?`,`તેમનો બધો હિસાબ (${(c.entries||[]).length} એન્ટ્રી, બાકી ${rs(Math.max(0,bal(c)))}) પણ કાઢી નખાશે. ભૂલ થાય તો ૩૦ દિવસ સુધી મેનુ → “કાઢી નાખેલું” માંથી પાછું લાવી શકાશે.`,'હા, કાઢી નાખો',()=>{
+    store.put('trash',{id:'t_'+c.id,kind:'customer',cname:c.name,data:custDoc(c),entries:c.entries.slice(),by:me,bn:myName,at:Date.now()});
+    store.del('customers',c.id);c.entries.forEach(e=>store.del('entries',e.id));
+    customers=customers.filter(v=>v.id!==c.id);showHome();render();flash(c.name+' ને કાઢી નાખ્યા')})}
+$('#addC').addEventListener('click',()=>custForm(null));
+$('#editC').addEventListener('click',()=>custForm(customers.find(v=>v.id===cur)));
+
+function recentItems(){const f={};customers.forEach(c=>(c.entries||[]).forEach(e=>{if(e.t==='u'&&e.n)e.n.split(',').forEach(s=>{s=s.trim();if(s&&s.length<30)f[s]=(f[s]||0)+1})}));
+  return Object.keys(f).sort((a,b)=>f[b]-f[a]).slice(0,8)}
+let curF=null;
+function entryForm(t,cid,ei){
+  const F={t,cid:cid||null,quick:!cid,newName:'',q:'',ei:ei==null?null:ei,limitOk:false,heard:''};
+  const c0=cid&&customers.find(v=>v.id===cid);const e0=c0&&F.ei!=null?c0.entries[F.ei]:null;if(e0)F.t=e0.t;
+  const today=dIso(Date.now());
+  open(`<div class="fh"><h3 id="fT"></h3>${dictNS&&!e0?'<button class="mic" id="mic">🎤 બોલો</button>':''}</div>
+  <div class="seg"><button data-t="u">ઉધાર આપ્યું</button><button data-t="j">પૈસા જમા</button></div>
+  <div id="cBox"></div><div class="hint" id="heard"></div>
+  <label for="fA">રકમ (₹)</label><input id="fA" class="money" type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="${e0?e0.a:''}">
+  <div class="chips" id="aChips"></div>
+  <label for="fN" id="fNl"></label><input id="fN" autocomplete="off" value="${esc(e0?e0.n:'')}">
+  <div class="chips many" id="iChips"></div>
+  <div class="drow"><label for="fD">તારીખ</label><input id="fD" type="date" max="${today}" value="${e0?dIso(e0.d):today}"></div>
+  <div class="err" id="err"></div>
+  <div class="two"><button class="btn ghost" id="cancel">રદ કરો</button><button class="btn" id="ok">સેવ કરો</button></div>
+  ${e0?'<button class="btn ghost" id="delE" style="color:var(--red)">આ એન્ટ્રી કાઢી નાખો</button>':''}`,()=>saveEntry(F));
+  curF=F;paintForm(F);
+  if(F.quick)setTimeout(()=>{const f=$('#fC');if(f)f.focus()},60);
+}
+function paintForm(F){
+  const u=F.t==='u';const c=F.cid&&customers.find(v=>v.id===F.cid);
+  $('#fT').textContent=F.ei!=null?'એન્ટ્રી સુધારો':u?'ઉધાર લખો':'જમા લખો';$('#fT').className=u?'r':'g';
+  shc.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.t===F.t));
+  const ok=$('#ok');ok.className='btn '+(u?'bU':'bJ');ok.textContent=F.limitOk?'છતાં સેવ કરો':'સેવ કરો';
+  const box=$('#cBox');
+  if(c)box.innerHTML=`<div class="selc"><b>${esc(c.name)}</b><span>બાકી ${rs(Math.max(0,bal(c)))}${limitOf(c)?' · મર્યાદા '+rs(limitOf(c)):''}</span>${F.quick?'<button class="lnk" id="chg">બદલો</button>':''}</div>`;
+  else if(F.newName)box.innerHTML=`<div class="selc"><b>નવો ગ્રાહક: ${esc(F.newName)}</b><span></span><button class="lnk" id="chg">બદલો</button></div>`;
+  else{box.innerHTML=`<label for="fC">ગ્રાહક</label><input id="fC" autocomplete="off" placeholder="નામ કે નંબર લખો…" value="${esc(F.q)}"><div class="chips" id="pick"></div>`;paintPick(F)}
+  const b=c?bal(c):0;
+  $('#aChips').innerHTML=(!u&&b>0&&F.ei==null?`<button data-set="${b}" class="rec">પૂરું બાકી ${rs(b)}</button>`:'')+[50,100,200,500].map(v=>`<button data-add="${v}">+${v}</button>`).join('');
+  $('#fNl').textContent=u?'શું લઈ ગયા? (જરૂરી નથી)':'નોંધ (જરૂરી નથી)';$('#fN').placeholder=u?'દા.ત. ખાંડ 1 કિલો':'દા.ત. રોકડા / UPI';
+  const r=u?recentItems():[];
+  $('#iChips').hidden=!u;
+  $('#iChips').innerHTML=u?r.map(v=>`<button class="rec" data-chip="${esc(v)}">${esc(v)}</button>`).join('')+ITEMS.filter(v=>!r.includes(v)).map(v=>`<button data-chip="${v}">${v}</button>`).join(''):'';
+}
+function paintPick(F){const p=$('#pick');if(!p)return;const q=F.q.trim().toLowerCase();
+  let l=customers.filter(c=>!q||c.name.toLowerCase().includes(q)||ph10(c.phone).includes(q));
+  const lastD=c=>Math.max(0,...(c.entries||[]).map(e=>e.d));
+  l.sort((a,b)=>q?(a.name.toLowerCase().startsWith(q)?0:1)-(b.name.toLowerCase().startsWith(q)?0:1)||lastD(b)-lastD(a):lastD(b)-lastD(a));
+  const exact=customers.some(c=>c.name.trim().toLowerCase()===q);
+  p.innerHTML=l.slice(0,8).map(c=>`<button data-pick="${esc(c.id)}">${esc(c.name)}${bal(c)>0?' · '+rs(bal(c)):''}</button>`).join('')+
+    (q&&!exact?`<button class="rec" data-newc="${esc(F.q.trim())}">+ નવો ગ્રાહક: ${esc(F.q.trim())}</button>`:'')+
+    (!l.length&&!q?'<span class="hint">હજી કોઈ ગ્રાહક નથી — નામ લખો</span>':'')}
+function saveEntry(F){
+  const a=parseFloat($('#fA').value);
+  if(!(a>0))return $('#err').textContent='સાચી રકમ લખો';
+  let c=F.cid&&customers.find(v=>v.id===F.cid),isNew=false;
+  if(!c&&F.newName){c=customers.find(v=>v.name.trim().toLowerCase()===F.newName.trim().toLowerCase());
+    if(!c){c={id:newId('c'),name:F.newName.trim(),phone:'',limit:0,entries:[],created:Date.now(),by:me};isNew=true}}
+  if(!c)return $('#err').textContent='ગ્રાહક પસંદ કરો';
+  const dv=$('#fD').value,today=dIso(Date.now());
+  if(dv&&dv>today)return $('#err').textContent='આગળની તારીખ ન ચાલે';
+  const e0=F.ei!=null?c.entries[F.ei]:null;
+  let d;if(e0){const t0=new Date(e0.d);d=dv&&dv!==dIso(e0.d)?new Date(dv+'T'+String(t0.getHours()).padStart(2,'0')+':'+String(t0.getMinutes()).padStart(2,'0')).getTime():e0.d}
+  else d=!dv||dv===today?Date.now():new Date(dv+'T12:00').getTime();
+  const amt=Math.round(a*100)/100,n=$('#fN').value.trim();
+  const before=bal(c)-(e0?(e0.t==='u'?+e0.a:-e0.a):0);
+  const after=before+(F.t==='u'?amt:-amt);const lim=limitOf(c);
+  if(F.t==='u'&&lim&&after>lim&&!F.limitOk){F.limitOk=true;paintForm(F);
+    $('#err').textContent=`⚠ ${c.name} ની ઉધાર મર્યાદા ${rs(lim)} છે. આ એન્ટ્રી પછી બાકી ${rs(after)} થશે. છતાં લખવું હોય તો “છતાં સેવ કરો” દબાવો.`;return}
+  const entry=e0?Object.assign({},e0,{t:F.t,a:amt,n,d,m:Date.now(),mb:me,mbn:myName}):{id:newId('e'),cid:c.id,t:F.t,a:amt,n,d,by:me,bn:myName};
+  if(isNew){customers.push(c);store.put('customers',custDoc(c))}
+  putEntry(c,entry);close();render();
+  if(e0)return flash('એન્ટ્રી સુધારી ✓');
+  const b=bal(c),u=F.t==='u';
+  const msg=u?`નમસ્તે ${c.name},\n${shop()} માં ${dv&&dv!==today?dstr(d)+' ના':'આજે'} ${rs(amt)} નું ઉધાર લખ્યું${n?' ('+n+')':''}.\nકુલ બાકી: ${rs(Math.max(0,b))}${upiLine()}\nઆભાર 🙏`
+             :`નમસ્તે ${c.name},\n${shop()} માં આપના ${rs(amt)} જમા મળ્યા. આભાર 🙏\n${b>0?'હવે બાકી: '+rs(b):'આપનો હિસાબ પૂરો થયો.'}`;
+  flash(`${c.name}: ${u?'ઉધાર':'જમા'} ${rs(amt)} સેવ થયું`,{href:waLink(c.phone,msg)});
+}
+$('#giveU').addEventListener('click',()=>entryForm('u',cur));
+$('#getJ').addEventListener('click',()=>entryForm('j',cur));
+$('#qU').addEventListener('click',()=>entryForm('u',null));
+$('#qJ').addEventListener('click',()=>entryForm('j',null));
+
+/* ---------- voice entry ---------- */
+let dictNS=null,dictLang='gu';
+function webDictation(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return null;
+  let rec=null,state='idle';const H={p:[],f:[],s:[]};const set=(st,reason)=>{if(state===st)return;state=st;H.s.forEach(h=>h({state:st,reason}))};
+  return {start(o){return new Promise((res,rej)=>{rec=new R();rec.lang=o&&o.language?(o.language==='gu'?'gu-IN':o.language):'gu-IN';rec.interimResults=true;rec.continuous=false;
+      rec.onstart=()=>{set('listening');res()};
+      rec.onresult=e=>{let fin='',part='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t;else part+=t}
+        if(part)H.p.forEach(h=>h({text:part}));if(fin)H.f.forEach(h=>h({text:' '+fin}))};
+      rec.onerror=e=>{const c=e.error==='not-allowed'||e.error==='service-not-allowed'?'not_granted':e.error==='language-not-supported'?'unavailable':'upstream_error';
+        if(state!=='listening')rej({code:c});set('idle',c)};
+      rec.onend=()=>set('idle','stopped');
+      set('starting');try{rec.start()}catch(err){set('idle');rej({code:'upstream_error'})}})},
+    stop(){try{rec&&rec.stop()}catch(e){}return Promise.resolve()},active:()=>state!=='idle',
+    onPartial:h=>{H.p.push(h);return()=>{}},onFinal:h=>{H.f.push(h);return()=>{}},onState:h=>{H.s.push(h);return()=>{}}}}
+(async()=>{dictNS=webDictation();if(!dictNS)return;
+  dictNS.onPartial(({text})=>{const h=$('#heard');if(curF&&h&&text)h.textContent='સાંભળું છું: '+(curF.heard+text).trim()});
+  dictNS.onFinal(({text})=>{if(curF)curF.heard+=text});
+  dictNS.onState(({state})=>{const m=$('#mic');if(m){m.textContent=state==='idle'?'🎤 બોલો':'⏹ બસ';m.classList.toggle('on',state!=='idle')}
+    if(state==='idle'&&curF&&curF.heard.trim()){applyVoice(curF,curF.heard.trim());curF.heard=''}})})();
+function micClick(){if(!dictNS||!curF)return;
+  if(dictNS.active()){dictNS.stop().catch(()=>{});return}
+  curF.heard='';$('#heard').textContent='બોલો… દા.ત. “રમેશભાઈ 200 ખાંડ” અથવા “સુરેશ 500 જમા”';
+  dictNS.start(dictLang?{language:dictLang}:undefined).catch(e=>{const h=$('#heard');if(!h)return;const c=e&&e.code;
+    if(c==='unavailable'&&dictLang){dictLang=null;h.textContent='ગુજરાતી સીધું ન ચાલ્યું — ફરી 🎤 દબાવો'}
+    else if(c==='not_granted')h.textContent='માઇકની મંજૂરી નથી — ટાઇપ કરીને લખો';
+    else if(c==='unavailable'){h.textContent='અહીં બોલીને લખવાનું ચાલતું નથી — ટાઇપ કરો';const m=$('#mic');if(m)m.hidden=true;dictNS=null}
+    else if(c!=='stopped')h.textContent='ફરી 🎤 દબાવો'})}
+function applyVoice(F,text){
+  const h=$('#heard');if(h)h.textContent='તમે બોલ્યા: '+text;
+  const t=text.replace(/[૦-૯]/g,ch=>'૦૧૨૩૪૫૬૭૮૯'.indexOf(ch));
+  if(F.ei==null){if(/જમા|ચૂકવ|ચુકવ|મળ્યા|ભર્યા|પેમેન્ટ|payment/i.test(t))F.t='j';else if(/ઉધાર|લઈ ગયા|લઇ ગયા|લીધ/.test(t))F.t='u'}
+  const UNIT=/^(કિલો|કિ\.|ગ્રામ|લિટર|લીટર|નંગ|પેકેટ|પડીકી|ડઝન|kg|gm|g|ml|ltr|litre)/i;
+  const nums=[...t.matchAll(/(\d+(?:[.,]\d+)*)\s*([^\s\d]*)/g)].map(m=>({v:parseFloat(m[1].replace(/,/g,'')),u:m[2],raw:m[1]})).filter(x=>isFinite(x.v));
+  const money=nums.filter(x=>!UNIT.test(x.u));const amt=money.length?money.reduce((a,b)=>b.v>a.v?b:a):null;
+  if(amt)$('#fA').value=amt.v;
+  let used=[];
+  if(F.quick&&F.ei==null){let best=null,bs=0;
+    customers.forEach(c=>{const nm=c.name.trim();let sc=0,part=null;
+      if(nm&&t.includes(nm)){sc=100+nm.length;part=nm}
+      else{const f=nm.split(/\s+/)[0]||'';const base=f.replace(/(ભાઈ|ભાઇ|બેન|બહેન|કાકા|માસી)$/,'');
+        if(f.length>=2&&t.includes(f)){sc=f.length;part=f}else if(base.length>=2&&t.includes(base)){sc=base.length;part=base}}
+      if(sc>bs){bs=sc;best=c;used=[part]}});
+    if(best){F.cid=best.id;F.newName='';F.q=''}
+    else if(!F.cid&&!F.newName){F.q=t.split(/\s+/).find(w=>!/\d/.test(w))||'';used=[F.q]}}
+  if(F.t==='u'){const stop=/^(ઉધાર|જમા|રૂપિયા|રૂપિયાનું|રૂપિયાની|રૂપિયાનો|રૂ\.?|₹|નું|ની|નો|લઈ|લઇ|ગયા|ગયો|ગઈ|આપ્યું|આપ્યા|અને)$/;
+    let rest=t;used.filter(Boolean).forEach(p=>{rest=rest.replace(p,' ')});if(amt)rest=rest.replace(amt.raw,' ');
+    const note=rest.split(/\s+/).map(w=>w.replace(/^[,.\-]+|[,.\-]+$/g,'')).filter(w=>w&&!stop.test(w)).join(' ').replace(/(ભાઈ|ભાઇ|બેન)\s/,'').trim();
+    if(note)$('#fN').value=note}
+  F.limitOk=false;paintForm(F)}
+
+/* ---------- UPI QR ---------- */
+function qrSvg(text){const q=new QRLIB.QRCode(-1,QRLIB.ECL.M);q.addData(text);q.make();const n=q.getModuleCount();let p='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+=`M${c+4} ${r+4}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n+8} ${n+8}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" role="img" aria-label="UPI QR કોડ"><rect width="${n+8}" height="${n+8}" fill="#fff"/><path d="${p}" fill="#000"/></svg>`}
+const upiURL=(amt,note)=>`upi://pay?pa=${encodeURIComponent(settings.upi)}&pn=${encodeURIComponent(shop())}&am=${(+amt).toFixed(2)}&cu=INR&tn=${encodeURIComponent(note)}`;
+function openQR(c){
+  if(!settings||!settings.upi){open(`<h3>તમારો UPI ID નાખો</h3>
+    <p class="hint">GPay / PhonePe / Paytm માં તમારો UPI ID હોય છે, દા.ત. 9876543210@ybl. એક વાર નાખશો એટલે દરેક ગ્રાહક માટે QR બનશે.</p>
+    <label for="qU">UPI ID</label><input id="qU" autocomplete="off" inputmode="email">
+    <div class="err" id="err"></div>
+    <div class="two"><button class="btn ghost" id="cancel">રદ કરો</button><button class="btn prim" id="ok">સેવ કરો</button></div>`,()=>{
+      const v=$('#qU').value.trim();if(!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(v))return $('#err').textContent='સાચો UPI ID લખો (દા.ત. 9876543210@ybl)';
+      setMeta({upi:v});openQR(c)});return}
+  const b=Math.max(0,bal(c));
+  open(`<h3>UPI થી ચુકવણી — ${esc(c.name)}</h3>
+    <label for="qA">રકમ (₹)</label><input id="qA" class="money" type="number" inputmode="decimal" min="1" step="any" value="${b}">
+    <div class="qrbox" id="qrBox"></div>
+    <p class="hint" style="text-align:center">ગ્રાહક GPay / PhonePe / Paytm થી સ્કેન કરીને ચૂકવે.<br>UPI ID: <b>${esc(settings.upi)}</b></p>
+    <div class="err" id="err"></div>
+    <div class="two"><button class="btn ghost" id="cancel">બંધ કરો</button><button class="btn bJ" id="ok">પૈસા મળ્યા ✓</button></div>`,()=>{
+      const a=Math.round((+$('#qA').value||0)*100)/100;if(!(a>0))return $('#err').textContent='સાચી રકમ લખો';
+      putEntry(c,{id:newId('e'),cid:c.id,t:'j',a,n:'UPI',d:Date.now(),by:me,bn:myName});close();render();
+      const nb=bal(c);flash(`${c.name}: જમા ${rs(a)} (UPI) સેવ થયું`,{href:waLink(c.phone,`નમસ્તે ${c.name},\n${shop()} માં આપના ${rs(a)} UPI થી મળ્યા. આભાર 🙏\n${nb>0?'હવે બાકી: '+rs(nb):'આપનો હિસાબ પૂરો થયો.'}`)})});
+  const draw=()=>{const a=+$('#qA').value;const box=$('#qrBox');if(!box)return;
+    try{box.innerHTML=a>0?qrSvg(upiURL(a,c.name+' ઉધાર')):'<p class="hint">રકમ લખો</p>'}catch(e){box.innerHTML='<p class="hint">QR ન બન્યો — UPI ID થી ચૂકવવા કહો</p>'}};
+  draw();$('#qA').addEventListener('input',draw);
+}
+$('#qrB').addEventListener('click',()=>{const c=customers.find(v=>v.id===cur);if(c)openQR(c)});
+
+/* ---------- sharing help + trash ---------- */
+function openShare(){const em=(members.emails||[]).slice();
+  open(`<h3>મિત્રો (ઍક્સેસ)</h3>
+  <p class="hint">અહીં ઉમેરેલા Gmail થી લૉગિન કરનાર દરેક વ્યક્તિ આ દુકાનનો હિસાબ જોઈ અને લખી શકે છે. કોઈ એન્ટ્રી કરે તે બીજાને તરત દેખાય છે.</p>
+  <div class="tl"><span class="dt"><b>${esc(fb&&fb.owner||myEmail)}</b><span>માલિક</span></span></div>
+  ${em.map(e=>`<div class="tl"><span class="dt"><b>${esc(e)}</b><span>મિત્ર</span></span>${isOwnerV?`<button class="btn ghost" data-rm="${esc(e)}" style="height:44px;color:var(--red)">કાઢો</button>`:''}</div>`).join('')}
+  ${isOwnerV?`<label for="mE">મિત્રનો Gmail ઉમેરો</label><input id="mE" type="email" inputmode="email" autocomplete="off" placeholder="દા.ત. mitra@gmail.com"><div class="err" id="err"></div>
+  <div class="two"><button class="btn ghost" id="cancel">બંધ કરો</button><button class="btn prim" id="ok">ઉમેરો</button></div>
+  <p class="hint">પછી મિત્રને વેબસાઇટની લિંક મોકલો: <b>${esc(location.origin+location.pathname)}</b></p>`:'<p class="hint">ફક્ત માલિક મિત્રો ઉમેરી કે કાઢી શકે.</p><button class="btn ghost" id="cancel">બંધ કરો</button>'}`,()=>{
+    const v=$('#mE').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))return $('#err').textContent='સાચો ઇમેઇલ લખો';
+    if(em.includes(v)||v===(fb&&fb.owner))return $('#err').textContent='આ ઇમેઇલ પહેલેથી છે';
+    store.setMembers({owner:fb.owner,emails:em.concat([v])});close();flash(v+' ઉમેરાયા ✓')});
+  shc.querySelectorAll('[data-rm]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.rm;
+    confirmBox('આ મિત્રની ઍક્સેસ કાઢવી છે?',`${esc(v)} હવે હિસાબ જોઈ કે લખી નહીં શકે. તેમણે કરેલી એન્ટ્રી જેમની તેમ રહેશે.`,'હા, કાઢો',()=>{
+      store.setMembers({owner:fb.owner,emails:em.filter(x=>x!==v)});flash(v+' ની ઍક્સેસ કાઢી')})}));
+  if(!store.setMembers)shc.innerHTML='<h3>મિત્રો</h3><p class="hint">ડેમો મોડમાં મિત્રો ઉમેરી શકાતા નથી. Firebase ગોઠવ્યા પછી આ ચાલશે.</p><button class="btn ghost" id="cancel">બંધ કરો</button>'}
+function openTrash(){const l=trashDocs.slice().sort((a,b)=>b.at-a.at);
+  open(`<h3>કાઢી નાખેલું (છેલ્લા ૩૦ દિવસ)</h3>
+  <div>${l.length?l.map(t=>`<div class="tl"><span class="dt"><b>${t.kind==='customer'?'ગ્રાહક: '+esc(t.cname):esc(t.cname||'')+' — '+(t.data&&t.data.t==='u'?'ઉધાર':'જમા')+' '+rs(t.data&&t.data.a||0)}</b><span>${esc(dstr(t.at))} · ${esc(t.by===me?'તમે':(t.bn||who(t.by)))}${t.kind==='customer'?' · '+((t.entries||[]).length)+' એન્ટ્રી':''}</span></span><button class="btn ghost" data-rt="${esc(t.id)}" style="height:44px">પાછું લાવો</button></div>`).join(''):'<div class="empty">કંઈ કાઢી નાખ્યું નથી</div>'}</div>
+  <button class="btn ghost" id="cancel">બંધ કરો</button>`);
+  shc.querySelectorAll('[data-rt]').forEach(b=>b.addEventListener('click',()=>{const t=trashDocs.find(x=>x.id===b.dataset.rt);if(!t)return;
+    if(t.kind==='customer'){const c=Object.assign({},t.data,{entries:[]});if(!customers.some(x=>x.id===c.id))customers.push(c);store.put('customers',custDoc(c));(t.entries||[]).forEach(e=>putEntry(customers.find(x=>x.id===c.id),e))}
+    else{let c=customers.find(x=>x.id===t.data.cid);if(!c)return flash('પહેલાં ગ્રાહકને પાછા લાવો');putEntry(c,t.data)}
+    store.del('trash',t.id);trashDocs=trashDocs.filter(x=>x.id!==t.id);close();render();flash('પાછું આવી ગયું ✓')}))}
+
+/* ---------- today ---------- */
+function openToday(){const ds=dayStart();const l=[];
+  customers.forEach(c=>(c.entries||[]).forEach(e=>{if(e.d>=ds)l.push({c,e})}));l.sort((a,b)=>b.e.d-a.e.d);
+  const U=l.filter(x=>x.e.t==='u').reduce((s,x)=>s+ +x.e.a,0),J=l.filter(x=>x.e.t==='j').reduce((s,x)=>s+ +x.e.a,0);
+  open(`<h3>આજનો હિસાબ — ${esc(dstr(Date.now()))}</h3>
+    <div class="stats" style="padding:0"><div><span>આજે ઉધાર આપ્યું</span><b class="r">${rs(U)}</b></div><div><span>આજે જમા આવ્યું</span><b class="g">${rs(J)}</b></div></div>
+    <div>${l.length?l.map(x=>`<button class="tl" data-oc="${esc(x.c.id)}"><span class="dt"><b>${esc(x.c.name)}</b><span>${esc(new Date(x.e.d).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}))}${x.e.n?' · '+esc(x.e.n):''}${x.e.by&&x.e.by!==me?' · '+esc(who(x.e.by)):''}</span></span><span class="amt ${x.e.t==='u'?'r':'g'}">${rs(x.e.a)}<small>${x.e.t==='u'?'ઉધાર':'જમા'}</small></span></button>`).join(''):'<div class="empty">આજે હજી કોઈ એન્ટ્રી નથી</div>'}</div>
+    <button class="btn ghost" id="cancel">બંધ કરો</button>`)}
+$('#tsum').addEventListener('click',openToday);
+
+/* ---------- settings ---------- */
+function openSettings(){
+  open(`<h3>સેટિંગ</h3>
+  <label for="sShop">દુકાનનું નામ</label><input id="sShop" value="${esc(shop())}">
+  <label for="sTpl">WhatsApp યાદ કરાવવાનો મેસેજ</label><textarea id="sTpl">${esc((settings&&settings.tpl)||DEF_TPL)}</textarea>
+  <p class="hint">{નામ} = ગ્રાહકનું નામ, {રકમ} = બાકી રકમ, {દુકાન} = દુકાનનું નામ — આપમેળે ભરાઈ જશે.</p>
+  <p class="hint">{UPI} લખશો ત્યાં UPI ID આવશે (ન લખો તો મેસેજના અંતે આપમેળે ઉમેરાશે).</p>
+  <label for="sUpi">તમારો UPI ID (QR કોડ માટે)</label><input id="sUpi" autocomplete="off" inputmode="email" placeholder="દા.ત. 9876543210@ybl" value="${esc(settings&&settings.upi||'')}">
+  <label for="sLim">દરેક ગ્રાહકની ઉધાર મર્યાદા ₹ (ખાલી = મર્યાદા નહીં)</label><input id="sLim" type="number" inputmode="numeric" min="0" value="${+(settings&&settings.defLimit)||''}">
+  <label for="sOld">કેટલા દિવસ ચુકવણી ન થાય તો ચેતવણી?</label><input id="sOld" type="number" inputmode="numeric" min="1" value="${oldD()}">
+  <p class="hint">લૉગિન: ${esc(myEmail||'ડેમો')}</p>
+  <div class="err" id="err"></div>
+  <div class="two"><button class="btn ghost" id="cancel">રદ કરો</button><button class="btn prim" id="ok">સેવ કરો</button></div>`,async()=>{
+    const s=$('#sShop').value.trim(),t=$('#sTpl').value.trim(),np='';
+    if(!s)return $('#err').textContent='દુકાનનું નામ લખો';
+    if(np&&!/^\d{4}$/.test(np))return $('#err').textContent='PIN માં 4 આંકડા લખો';
+    const up=$('#sUpi').value.trim();if(up&&!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(up))return $('#err').textContent='સાચો UPI ID લખો (દા.ત. 9876543210@ybl)';
+    const dl=Math.max(0,Math.round(+$('#sLim').value||0)),od=Math.max(1,Math.round(+$('#sOld').value||30));
+    setMeta({shop:s,tpl:t||DEF_TPL,upi:up,defLimit:dl,oldDays:od});if(np)setPriv({pin:await hp(np)});
+    document.querySelectorAll('.shopN').forEach(h=>h.textContent=s);document.title=s;close();render();flash('સેટિંગ સેવ થયું')});
+}
+
+/* ---------- online status ---------- */
+function net(){const n=$('#net');if(!store)return;const on=navigator.onLine!==false;
+  n.className='net'+(store.kind!=='fb'||!on||pending?' bad':'');
+  n.textContent=store.kind!=='fb'?'⚠ ડેમો — ફક્ત આ ફોનમાં':!on?'⚠ ઇન્ટરનેટ નથી — એન્ટ્રી ફોનમાં સચવાશે, નેટ આવતાં મોકલાશે':pending?'⏳ મોકલાઈ રહ્યું છે…':'✓ ઓનલાઇન — બધા સાથે સિંક'}
+addEventListener('online',()=>{net();flash('ઇન્ટરનેટ ચાલુ થયું ✓')});addEventListener('offline',()=>{net();flash('ઇન્ટરનેટ બંધ છે — એન્ટ્રી સેવ ન પણ થાય')});
+
+/* ---------- full screen ---------- */
+const fsOK=!!document.fullscreenEnabled;
+function toggleFs(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>flash('આ ફોનમાં ફુલ સ્ક્રીન ચાલતી નથી'))}
+$('#menuB').addEventListener('click',()=>{const lb=settings&&settings.lastBackup;
+  open(`<h3>મેનુ</h3><div class="menu">
+  <button data-m="today">આજનો હિસાબ</button>
+  <button data-m="month">મહિનાનો હિસાબ</button>
+  <button data-m="backup">બેકઅપ<small>${lb?'છેલ્લું: '+esc(dstr(lb)):'હજી લીધું નથી'}</small></button>
+  <button data-m="settings">સેટિંગ<small>દુકાન, UPI, મર્યાદા, PIN</small></button>
+  ${fsOK?`<button data-m="fs">${document.fullscreenElement?'ફુલ સ્ક્રીન બંધ કરો':'ફુલ સ્ક્રીન'}</button>`:''}
+  <button data-m="share">મિત્રો (ઍક્સેસ)<small>કોણ હિસાબ જોઈ/લખી શકે</small></button>
+  <button data-m="trash">કાઢી નાખેલું<small>૩૦ દિવસ સુધી પાછું લાવો</small></button>
+  <button data-m="lock">લૉગ આઉટ<small>${esc(myEmail)}</small></button></div>
+  <button class="btn ghost" id="cancel">બંધ કરો</button>`);
+  shc.querySelector('.menu').addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(!m)return;const k=m.dataset.m;close();
+    if(k==='share')openShare();if(k==='trash')openTrash();if(k==='today')openToday();if(k==='month')goMonth();if(k==='backup')openBackup();if(k==='settings')openSettings();if(k==='fs')toggleFs();if(k==='lock')doLock()})});
+
+/* ---------- backup / restore ---------- */
+const dstr=ms=>new Date(ms).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+function banner(){const b=$('#bkBan');const lb=settings&&settings.lastBackup;
+  const due=customers.length>0&&(!lb||Date.now()-lb>7*864e5);b.hidden=!due;
+  if(due)b.textContent=lb?`છેલ્લું બેકઅપ ${dstr(lb)} — નવું બેકઅપ લેવા અહીં દબાવો`:'હજી બેકઅપ લીધું નથી — સલામતી માટે અહીં દબાવીને બેકઅપ લો'}
+$('#bkBan').addEventListener('click',()=>openBackup());
+async function saveFile(name,text){
+  let d=null;try{d=window.claude?await claude.use('downloads'):null}catch(e){d=null}
+  if(d){await d.save({filename:name,data:text});return}
+  const u=URL.createObjectURL(new Blob([text],{type:name.endsWith('.csv')?'text/csv':'application/json'}));
+  const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+function stamp(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function openBackup(){const lb=settings&&settings.lastBackup;
+  open(`<h3>બેકઅપ (સલામતી માટે નકલ)</h3>
+  <p class="hint">${lb?'છેલ્લું બેકઅપ: '+esc(dstr(lb)):'હજી બેકઅપ લીધું નથી.'} અઠવાડિયે એક વાર બેકઅપ ફાઇલ ડાઉનલોડ કરીને ફોનમાં કે Google Drive માં રાખો. ક્યારેય હિસાબ ખોવાય તો આ ફાઇલથી પાછો આવી જશે.</p>
+  <button class="btn prim" id="bkJ">આખા હિસાબનું બેકઅપ ડાઉનલોડ કરો</button>
+  <button class="btn ghost" id="bkC">બાકી ઉધારનું લિસ્ટ (Excel માં ખૂલે તેવું)</button>
+  <label class="btn ghost" for="bkF" style="display:flex;align-items:center;justify-content:center">બેકઅપ ફાઇલથી હિસાબ પાછો લાવો</label>
+  <input type="file" id="bkF" accept=".json,application/json" hidden>
+  <div class="err" id="err"></div>
+  <button class="btn ghost" id="cancel">બંધ કરો</button>`);
+  $('#bkJ').addEventListener('click',async()=>{
+    const data=JSON.stringify({app:'udhar-khata',version:3,shop:shop(),tpl:settings&&settings.tpl,upi:settings&&settings.upi||'',defLimit:settings&&settings.defLimit||0,oldDays:oldD(),exported:Date.now(),customers},null,1);
+    try{await saveFile(`udhar-backup-${stamp()}.json`,data);setPriv({lastBackup:Date.now()});close();render();flash('બેકઅપ ડાઉનલોડ થયું ✓')}
+    catch(e){$('#err').textContent='ડાઉનલોડ ન થયું. ફરી દબાવો; પૂછે તો “Allow/મંજૂરી” આપો.'}});
+  $('#bkC').addEventListener('click',async()=>{
+    const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    const rows=[['નામ','મોબાઇલ','બાકી ઉધાર (₹)','છેલ્લી એન્ટ્રી']].concat(customers.slice().sort((a,b)=>bal(b)-bal(a)).map(c=>{const l=(c.entries||[]).slice(-1)[0];return [c.name,ph10(c.phone),Math.round(bal(c)),l?dstr(l.d):'']}));
+    try{await saveFile(`udhar-list-${stamp()}.csv`,'﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n'));flash('લિસ્ટ ડાઉનલોડ થયું ✓')}
+    catch(e){$('#err').textContent='ડાઉનલોડ ન થયું. ફરી દબાવો; પૂછે તો “Allow/મંજૂરી” આપો.'}});
+  $('#bkF').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+    let d;try{d=JSON.parse(await f.text())}catch(x){return $('#err').textContent='આ બેકઅપ ફાઇલ નથી'}
+    const list=d&&d.app==='udhar-khata'&&Array.isArray(d.customers)?d.customers.filter(c=>c&&c.id&&c.name&&c.id!=='_settings'):null;
+    if(!list)return $('#err').textContent='આ બેકઅપ ફાઇલ નથી';
+    const ids=new Set(customers.map(c=>c.id));const same=list.filter(c=>ids.has(c.id)).length;
+    confirmBox('બેકઅપથી હિસાબ પાછો લાવવો છે?',`ફાઇલમાં ${list.length} ગ્રાહક છે (બેકઅપ તારીખ: ${esc(dstr(d.exported||Date.now()))}).${same?` <b>${same} ગ્રાહકનો હાલનો હિસાબ બેકઅપ પ્રમાણે બદલાઈ જશે.</b>`:''} બાકીના ગ્રાહકો જેમના તેમ રહેશે.`,'હા, પાછો લાવો',()=>{
+      list.forEach(c=>{const n={id:String(c.id),name:String(c.name),phone:ph10(c.phone),limit:Math.max(0,+c.limit||0),created:+c.created||Date.now(),by:me,
+          entries:(c.entries||[]).filter(x=>x&&(x.t==='u'||x.t==='j')&&+x.a>0).map((x,k)=>Object.assign({id:x.id?String(x.id):c.id+'_'+k+'_'+(+x.d||0),cid:String(c.id),t:x.t,a:+x.a,n:String(x.n||''),d:+x.d||Date.now(),by:x.by||me},x.m?{m:+x.m}:{}))};
+        const old=customers.find(v=>v.id===n.id);const keep=new Set(n.entries.map(e=>e.id));
+        if(store.kind==='fb')store.put('customersFull',Object.assign(custDoc(n),{entries:n.entries.map(e=>{const x=Object.assign({},e);delete x.cid;return x})}));
+        else{if(old)old.entries.filter(e=>!keep.has(e.id)).forEach(e=>store.del('entries',e.id));store.put('customers',custDoc(n));n.entries.forEach(e=>store.put('entries',e))}
+        const i=customers.findIndex(v=>v.id===n.id);if(i>=0)customers[i]=n;else customers.push(n)});
+      const mf={};['shop','tpl','upi','defLimit','oldDays'].forEach(k=>{if(d[k]!=null&&d[k]!==''&&!meta[k]||(k!=='shop'&&d[k]!=null&&d[k]!==''&&meta[k]==null))mf[k]=d[k]});if(Object.keys(mf).length)setMeta(mf);
+      render();flash(`${list.length} ગ્રાહકનો હિસાબ પાછો આવ્યો ✓`)})});
+}
+
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ---------- month view ---------- */
+function renderMonth(){
+  const d=new Date();d.setDate(1);d.setHours(0,0,0,0);d.setMonth(d.getMonth()+mOff);
+  const s=d.getTime(),e=new Date(d.getFullYear(),d.getMonth()+1,1).getTime();
+  $('#mName').textContent=mName(s);$('#mNext').disabled=mOff>=0;$('#mNext').style.opacity=mOff>=0?.4:1;
+  let U=0,J=0,B=0;const rows=[];
+  customers.forEach(c=>{let u=0,j=0,b=0;(c.entries||[]).forEach(x=>{if(x.d<e)b+=x.t==='u'?+x.a:-x.a;if(x.d>=s&&x.d<e){if(x.t==='u')u+=+x.a;else j+=+x.a}});
+    U+=u;J+=j;B+=Math.max(0,b);if(u||j)rows.push({c,u,j,b})});
+  $('#mU').textContent=rs(U);$('#mJ').textContent=rs(J);$('#mB').textContent=rs(B);
+  rows.sort((a,b)=>b.u-a.u||b.j-a.j);
+  $('#mList').innerHTML='<h3>આ મહિને ગ્રાહક પ્રમાણે</h3>'+(rows.length?rows.map(r=>`<button class="mrow" data-id="${esc(r.c.id)}"><span class="dt">${esc(r.c.name)}<span>ઉધાર <b class="r">${rs(r.u)}</b> · જમા <b class="g">${rs(r.j)}</b></span></span><span class="amt ${r.b>0?'r':''}">${rs(Math.max(0,r.b))}<small>મહિનાના અંતે બાકી</small></span></button>`).join('')
+    :'<div class="empty">આ મહિને કોઈ હિસાબ નથી</div>');
+}
+function goMonth(){mOff=0;nav('mahino')}
+$('#msum').addEventListener('click',goMonth);
+$('#mBack').addEventListener('click',goBack);
+$('#mPrev').addEventListener('click',()=>{mOff--;renderMonth()});
+$('#mNext').addEventListener('click',()=>{if(mOff<0){mOff++;renderMonth()}});
+$('#mList').addEventListener('click',e=>{const r=e.target.closest('.mrow');if(r)openCust(r.dataset.id)});
+}
+</script>
+</body>
+</html>
