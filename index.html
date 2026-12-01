@@ -8,7 +8,9 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="config.js"></script>
-<title>ઉધાર ખાતું</title>
+<title>હિંગળાજ સ્ટોર</title>
+<meta name="apple-mobile-web-app-title" content="હિંગળાજ સ્ટોર">
+<meta name="application-name" content="હિંગળાજ સ્ટોર">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Vadodara:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -222,14 +224,14 @@ body{min-height:100dvh}#app{min-height:100dvh}
 </head>
 <body>
 <section class="lock" id="lock">
-  <div class="cover"><h1 class="shopN">ઉધાર ખાતું</h1><div class="sub">દુકાનનો ઉધાર હિસાબ</div></div>
+  <div class="cover"><h1 class="shopN">હિંગળાજ સ્ટોર</h1><div class="sub">દુકાનનો ઉધાર હિસાબ</div></div>
   <div class="lockc" id="lockBody"><p class="hint" style="text-align:center">લોડ થાય છે…</p></div>
 </section>
 
 <div class="wrap" id="app" hidden>
   <section id="home">
     <div class="cover">
-      <div class="top"><h1 class="shopN">ઉધાર ખાતું</h1><button class="ib" id="menuB" aria-label="મેનુ">☰ મેનુ</button></div>
+      <div class="top"><h1 class="shopN">હિંગળાજ સ્ટોર</h1><button class="ib" id="menuB" aria-label="મેનુ">☰ મેનુ</button></div>
       <div class="lab">કુલ બાકી ઉધાર</div>
       <div class="big" id="tot">₹0</div>
       <div class="sub" id="totsub"></div>
@@ -2484,7 +2486,7 @@ function autoBackup(){if(lockMode!=='open')return;
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- new version banner ---------- */
-const APP_VERSION='2026.12.01c';
+const APP_VERSION='2026.12.01d';
 let updShown=false,lastChk=0;
 async function checkUpdate(){if(location.protocol!=='https:'||updShown||Date.now()-lastChk<5*60e3)return;lastChk=Date.now();
   try{const t=await fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'');const m=t.match(/APP_VERSION='([^']+)'/);
