@@ -1,0 +1,55 @@
+# KHODAL COMPUTER: રોજ રાત્રે 11:17 (ભારત સમય) Firebase માંથી પાસવર્ડથી લોક બેકઅપ લઈ
+# kankotri-backup branch માં સેવ કરે છે. બેકઅપ ફોનમાં જ લોક થાય છે; પાસવર્ડ ક્યાંય અહીં નથી.
+name: KHODAL nightly backup
+on:
+  schedule:
+    - cron: '47 17 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: khodal-backup
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get backup branch
+        uses: actions/checkout@v4
+        with:
+          ref: kankotri-backup
+      - name: Fetch locked backup from Firebase
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, datetime, glob
+          P = "udhar-khata-87df2"; KEY = "AIzaSyDB7-Ih6Xsk7zLHCfW-U7oBRZvLW1qwvCo"
+          U = f"https://firestore.googleapis.com/v1/projects/{P}/databases/(default)/documents/kshops/khodal/pub/"
+          def get(doc):
+              with urllib.request.urlopen(U + doc + "?key=" + KEY, timeout=60) as r:
+                  f = json.load(r)["fields"]
+              return {k: (int(v["integerValue"]) if "integerValue" in v else v.get("stringValue")) for k, v in f.items()}
+          try:
+              info = get("info")
+          except urllib.error.HTTPError as e:
+              print("No backup in Firebase yet:", e.code); raise SystemExit(0)
+          stamp = "backup/latest.at"
+          if os.path.exists(stamp) and open(stamp).read().strip() == info["at"]:
+              print("Nothing new since", info["at"]); raise SystemExit(0)
+          txt = "".join(get(f"b_{i}")["s"] for i in range(info["of"]))
+          j = json.loads(txt)
+          assert j.get("app") == "kankotri-locked" and j.get("ct"), "not a locked backup"
+          os.makedirs("backup", exist_ok=True)
+          for name in (f"backup/{info['date']}.kkb", "backup/latest.kkb"):
+              open(name, "w").write(txt)
+          open(stamp, "w").write(info["at"] + "\n")
+          cut = (datetime.date.today() - datetime.timedelta(days=180)).isoformat()
+          for f in glob.glob("backup/20*.kkb"):
+              if os.path.basename(f)[:10] < cut: os.remove(f)
+          print("Saved backup of", info["at"])
+          PY
+      - name: Save to GitHub
+        run: |
+          git config user.name "KHODAL backup"
+          git config user.email "noreply@anthropic.com"
+          git add -A backup
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "backup $(date -u +%F)"
+          git push origin kankotri-backup

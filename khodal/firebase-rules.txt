@@ -1,0 +1,27 @@
+    // ---------- KHODAL COMPUTER બિલિંગ (શરૂ) ----------
+    match /kshops/{shop} {
+      function signedIn() { return request.auth != null; }
+      function meRef() { return /databases/$(database)/documents/kshops/$(shop)/members/$(request.auth.uid); }
+      function isOwner() { return signedIn() && exists(meRef()) && get(meRef()).data.role == 'owner'; }
+
+      match /private/codes {
+        allow read, update: if isOwner();
+        allow create: if signedIn() && request.resource.data.owner is string && request.resource.data.owner.size() >= 12;
+      }
+      match /members/{uid} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow create: if signedIn() && request.auth.uid == uid
+          && request.resource.data.role == 'owner'
+          && request.resource.data.code == getAfter(/databases/$(database)/documents/kshops/$(shop)/private/codes).data.owner;
+        allow delete: if isOwner();
+      }
+      match /pub/{id} {
+        allow read: if true;
+        allow write: if isOwner();
+      }
+      match /{col}/{id} {
+        allow read, create, update: if isOwner() && col in ['items', 'orders', 'stockin', 'expenses', 'meta', 'snap'];
+        allow delete: if isOwner() && col == 'snap';
+      }
+    }
+    // ---------- KHODAL COMPUTER બિલિંગ (પૂરું) ----------
