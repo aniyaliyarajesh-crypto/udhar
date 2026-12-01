@@ -27,10 +27,10 @@
       }
       // માલિક: બધું. સ્ટાફ: ઓર્ડર, માલ આવ્યો, ખર્ચ, બિલ નંબર; ડિઝાઇન ફક્ત જોઈ શકે.
       match /{col}/{id} {
-        allow read: if (isOwner() && col in ['items', 'orders', 'stockin', 'expenses', 'meta', 'snap'])
-          || (isMember() && col in ['items', 'orders', 'stockin', 'expenses', 'meta']);
-        allow create, update: if (isOwner() && col in ['items', 'orders', 'stockin', 'expenses', 'meta', 'snap'])
-          || (isMember() && (col in ['orders', 'stockin', 'expenses'] || (col == 'meta' && id == 'counter')));
+        allow read: if (isOwner() && col in ['items', 'orders', 'stockin', 'expenses', 'meta', 'snap', 'quotes'])
+          || (isMember() && col in ['items', 'orders', 'stockin', 'expenses', 'meta', 'quotes']);
+        allow create, update: if (isOwner() && col in ['items', 'orders', 'stockin', 'expenses', 'meta', 'snap', 'quotes'])
+          || (isMember() && (col in ['orders', 'stockin', 'expenses', 'quotes'] || (col == 'meta' && id == 'counter')));
         allow delete: if isOwner() && col == 'snap';
       }
     }

@@ -155,6 +155,16 @@ details.more summary{cursor:pointer;padding:10px 0;font-weight:600;color:var(--k
 .noimg{display:flex;align-items:center;justify-content:center;background:var(--soft);color:var(--mut);font-size:13px}
 .sum .warn{color:var(--warn)}
 .cust .ub{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.alert.bad{background:light-dark(#fde2df,#4d1915);color:var(--bad)}
+.lsearch{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;min-height:46px}
+.pick{display:flex;gap:8px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:thin}
+.pk{flex:none;width:96px;display:flex;flex-direction:column;gap:1px;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px;cursor:pointer;font-size:13px}
+.pk span{color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pimg{width:100%;aspect-ratio:9/16;object-fit:cover;object-position:top;border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:3px}
+.sel{display:flex;gap:10px;align-items:center}.sel small{display:block;color:var(--mut);font-size:13px}.sel .lth{float:none;margin:0}
+table.pr td{vertical-align:middle;padding:6px 4px}table.pr input{width:100%;max-width:7em;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px;text-align:end;min-height:42px}
+.prn{display:flex;gap:8px;align-items:center}.prn small{color:var(--mut)}
+.prsave{position:sticky;bottom:64px;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);margin-top:10px}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;opacity:0;transition:.2s;z-index:20;pointer-events:none;max-width:90vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%)}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -189,14 +199,16 @@ const BASE='kshops/khodal/';
 const GH={repo:'aniyaliyarajesh-crypto/udhar',branch:'kankotri-backup'};
 const LOCAL=/[?&]local=1/.test(location.search); // test mode: data only in this browser
 
-const COLS=['items','orders','stockin','expenses','meta'];
-const S={items:{},orders:{},stockin:{},expenses:{},meta:{}};
+const COLS=['items','orders','stockin','expenses','meta','quotes'];
+const S={items:{},orders:{},stockin:{},expenses:{},meta:{},quotes:{}};
 const STATUS=['પ્રૂફ બાકી','પ્રૂફ OK','છપાઈમાં','તૈયાર','ડિલિવર'];
 const KINDS=['કંકોત્રી','કાર્ડ','કવર','સ્ટીકર','બોક્સ','બીજું'];
 const HEADS=['ભાડું','પગાર','લાઇટ બિલ','છપાઈ મજૂરી','ટ્રાન્સપોર્ટ','ચા-નાસ્તો','બીજું'];
 const MODES=['રોકડા','UPI','બેંક'];
 let db=null,fb=null,gate='loading',gateErr='',tab='home',q='',fsel='all',F=null,cur=null,pending=null,pendingBack=null,ghLast=null,newCode=null,role=null,myName='',rmode='month',rday='',sFrom='',sTo='',codes=null,members=[];
 const own=()=>role==='owner';
+let leaveWarned=false;
+const confirmLeave=()=>{if(leaveWarned){leaveWarned=false;priceDraft={};return true}leaveWarned=true;toast('ભાવ સેવ નથી થયા. સેવ કરવા "ભાવ સેવ કરો" દબાવો, અથવા ફેરફાર છોડવા ફરી દબાવો');return false};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rs=n=>'₹'+Math.round(+n||0).toLocaleString('en-IN');
@@ -211,6 +223,7 @@ const SHOP={name:'KHODAL COMPUTER',owner:'ANIYALIYA JAYESH RAJESHBHAI',phone:'73
 const shop=()=>({...SHOP,...(S.meta.shop||{})});
 const act=o=>!o.cancel;
 const orders=()=>Object.values(S.orders).sort((a,b)=>(+b.no||0)-(+a.no||0));
+const quotes=()=>Object.values(S.quotes||{}).sort((a,b)=>(+b.qno||0)-(+a.qno||0));
 const items=()=>Object.values(S.items).sort((a,b)=>String(a.code).localeCompare(String(b.code),'en',{numeric:true}));
 const livePays=o=>(o.pays||[]).filter(p=>!p.x);
 const paid=o=>livePays(o).reduce((s,p)=>s+(+p.amt||0),0);
@@ -262,15 +275,22 @@ function homeB(){const t=today(),os=orders().filter(act);
   const up=os.filter(o=>(+o.status||0)<4).sort((a,b)=>String(a.del||'9').localeCompare(String(b.del||'9'))).slice(0,6);
   const sm=stockMap(),low=items().filter(i=>i.active!==false&&sm[i.id]<=(+i.min||0));
   const pw=!LOCAL&&own()&&!lsGet('kk_pw')?`<button class="alert" data-a="pwSet"><b>GitHub બેકઅપ ચાલુ કરો:</b> અહીં દબાવી ડાયરીમાં લખેલો બેકઅપ પાસવર્ડ એક વાર લખો.</button>`:'';
+  const ghDays=ghLast?(Date.now()-new Date(ghLast).getTime())/864e5:0;
+  const bkw=!LOCAL&&own()&&lsGet('kk_pw')&&ghLast&&ghDays>2.2?`<button class="alert bad" data-a="tab" data-v="more"><b>⚠ GitHub બેકઅપ ${Math.floor(ghDays)} દિવસથી થયું નથી.</b> Claude ને જણાવો, જેથી તપાસી શકાય.</button>`:'';
   const start=!Object.keys(S.items).length?`<p class="empty" style="margin-top:14px">શરૂઆત કરવા: <b>સ્ટોક</b> ટેબમાં તમારી ડિઝાઇન ઉમેરો, પછી <b>+ નવો ઓર્ડર</b> દબાવો.</p>`:'';
-  return `${pw}${start}<section class="stats">${stat('આજનું વેચાણ',rs(sale))}${stat('આજે જમા',rs(inc),'ok')}${stat('કુલ ઉઘરાણી',rs(tot),'due')}</section>
+  return `${bkw}${pw}${start}<section class="stats">${stat('આજનું વેચાણ',rs(sale))}${stat('આજે જમા',rs(inc),'ok')}${stat('કુલ ઉઘરાણી',rs(tot),'due')}</section>
   ${ref.length?`<h2>પૈસા પાછા આપવાના</h2>${ref.map(card).join('')}`:''}
   <h2>ડિલિવરી નજીક</h2>${up.length?up.map(card).join(''):empty('કોઈ ઓર્ડર ડિલિવરી માટે બાકી નથી.')}
   <h2>સ્ટોક ઓછો</h2>${low.length?`<div class="list">${low.map(i=>`<button class="row" data-a="editItem" data-v="${esc(i.id)}"><span><b>${esc(i.code)}</b> ${esc(i.name)}</span><span class="qty bad">${sm[i.id]}<small> નંગ</small></span></button>`).join('')}</div>`:empty('બધી ડિઝાઇનનો સ્ટોક પૂરતો છે.')}`}
-function ordersH(){const ch=[['all','બધા'],...STATUS.map((s,i)=>[String(i),s]),['due','બાકી વાળા'],['x','રદ']];
+function ordersH(){const ch=[['all','બધા'],...STATUS.map((s,i)=>[String(i),s]),['due','બાકી વાળા'],['x','રદ'],['quote','અંદાજ (કોટેશન)']];
   return `<div class="tools"><input id="q" type="search" placeholder="નામ, ફોન, ગામ કે બિલ નં. શોધો" value="${esc(q)}" data-c="q" aria-label="શોધો">
-  <div class="chips">${ch.map(([v,l])=>`<button class="chip ${fsel===v?'on':''}" data-a="fs" data-v="${v}">${l}</button>`).join('')}</div></div>`}
+  <div class="chips">${ch.map(([v,l])=>`<button class="chip ${fsel===v?'on':''}" data-a="fs" data-v="${v}">${l}</button>`).join('')}</div>
+  <div class="btns" style="margin-top:8px"><button class="b2" data-a="newQuote">+ નવો અંદાજ (કોટેશન)</button></div></div>`}
+const qStat=x=>x.status==='done'?`<span class="pill s3">ઓર્ડર બન્યો #${esc(x.orderNo||'')}</span>`:x.status==='x'?'<span class="pill x">રદ</span>':'<span class="pill s2">ખુલ્લો</span>';
+const qCard=x=>`<button class="card" data-a="openQuote" data-v="${esc(x.id)}"><div class="c1"><b>${esc(x.name)}</b><span class="amt">${rs(x.total)}</span></div><div class="c2"><span>અંદાજ E-${esc(x.qno)} · ${fmtD(x.date)}${x.place?' · '+esc(x.place):''}</span>${qStat(x)}</div></button>`;
 function ordersB(){const s=q.trim().toLowerCase();
+  if(fsel==='quote'){const L=quotes().filter(x=>!s||[x.name,x.phone,'e-'+x.qno,x.place].join(' ').toLowerCase().includes(s));
+    return L.length?`<p class="meta">${L.length} અંદાજ</p>`+L.slice(0,300).map(qCard).join(''):empty('હજુ કોઈ અંદાજ નથી. "+ નવો અંદાજ" દબાવો.')}
   const list=orders().filter(o=>{if(fsel==='x')return !!o.cancel;if(o.cancel)return fsel==='all';if(fsel==='due')return due(o)>0;if(fsel!=='all')return String(+o.status||0)===fsel;return true})
     .filter(o=>!s||[o.name,o.phone,o.no,o.place].join(' ').toLowerCase().includes(s));
   return list.length?`<p class="meta">${list.length} ઓર્ડર</p>`+list.slice(0,300).map(card).join(''):empty(s?'આ શોધમાં કોઈ ઓર્ડર નથી.':'હજુ કોઈ ઓર્ડર નથી. ઉપર "+ નવો ઓર્ડર" દબાવો.')}
@@ -285,10 +305,10 @@ function udharB(){const g={};
     return `<div class="urow"><button class="ub" data-a="ledger" data-v="${esc(x.phone||x.name)}"><b>${esc(x.name)}</b><span>${esc(x.phone||'ફોન નથી')} · ${x.n} બિલ</span><span class="${!x.lp&&-daysTo(x.old)>30||x.lp&&-daysTo(x.lp)>30?'bad':''}">${since}</span></button>
     <div class="ur"><b class="bad">${rs(x.due)}</b>${x.phone?`<a class="wa" href="${esc(wa(x.phone,msg))}" target="_blank" rel="noopener">WhatsApp યાદી</a>`:''}</div></div>`}).join('')}</div>
     <p class="note">નામ દબાવો એટલે તે ગ્રાહકનું આખું ખાતું દેખાશે.</p>`}
-const stockH=()=>{const ch=[['list','યાદી'],['photo',own()?'ફોટા (ગ્રાહકને બતાવવા)':'ફોટા'],['in','આવેલો માલ']].concat(own()?[['sup','સપ્લાયર']]:[]);
+const stockH=()=>{const ch=[['list','યાદી'],['photo',own()?'ફોટા (ગ્રાહકને બતાવવા)':'ફોટા'],['in','આવેલો માલ']].concat(own()?[['sup','સપ્લાયર'],['price','ભાવ યાદી']]:[]);
   return `<div class="btns">${own()?'<button class="b1" data-a="editItem">+ નવી ડિઝાઇન</button>':''}<button class="${own()?'b2':'b1'}" data-a="stockIn">+ માલ આવ્યો</button>${own()?'<button class="b2" data-a="supPay">સપ્લાયરને ચુકવણી</button>':''}</div>
   <div class="chips">${ch.map(([v,l])=>`<button class="chip ${sview===v?'on':''}" data-a="sview" data-v="${v}">${l}</button>`).join('')}</div>`};
-let sview='list';
+let sview='list',priceDraft={};
 const imgOk=v=>/^data:image\//.test(v||'')||/^designs\/[\w-]+\.(jpg|png)$/.test(v||'');
 const thumb=(i,c='th')=>i&&imgOk(i.img)?`<img class="${c}" src="${esc(i.img)}" alt="">`:'';
 const inRow=s=>{const it=S.items[s.iid],amt=(+s.qty>0?+s.qty:0)*(+s.rate||0);
@@ -302,6 +322,10 @@ function supB(){const g=supData(),L=Object.entries(g).sort((a,b)=>(b[1].bill-b[1
   <p class="note">સપ્લાયરનું નામ દબાવો એટલે તેની બધી ખરીદી અને ચુકવણી દેખાશે.</p>`}
 function stockB(){const sm=stockMap(),L=items();
   if(sview==='sup'&&own())return supB();
+  if(sview==='price'&&own()){const P=L.filter(i=>i.active!==false);
+    return `<h2>ભાવ યાદી</h2><p class="note">બધી ડિઝાઇનના ભાવ અહીં એક સાથે ભરો, પછી નીચે "ભાવ સેવ કરો" દબાવો.</p>${P.length?`<table class="pr"><thead><tr><th>ડિઝાઇન</th><th class="n">પડતર ₹</th><th class="n">વેચાણ ₹</th></tr></thead><tbody>${P.map(i=>{const d=priceDraft[i.id]||{};
+      return `<tr><td><div class="prn">${thumb(i)}<span><b>${esc(i.code)}</b>${i.name!==i.code?'<br><small>'+esc(i.name)+'</small>':''}</span></div></td><td class="n"><input type="number" inputmode="decimal" data-pr="${esc(i.id)}:cost" value="${esc(d.cost??(+i.cost||''))}" placeholder="0" aria-label="${esc(i.code)} પડતર ભાવ"></td><td class="n"><input type="number" inputmode="decimal" data-pr="${esc(i.id)}:price" value="${esc(d.price??(+i.price||''))}" placeholder="0" aria-label="${esc(i.code)} વેચાણ ભાવ"></td></tr>`}).join('')}</tbody></table>
+    <div class="prsave"><span id="prc">${Object.keys(priceDraft).length?Object.keys(priceDraft).length+' ડિઝાઇનમાં ફેરફાર':''}</span><button class="b1" data-a="priceSave">ભાવ સેવ કરો</button></div>`:empty('હજુ કોઈ ડિઝાઇન નથી.')}`}
   if(sview==='in'){const A=Object.values(S.stockin).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id))).slice(0,200);
     return `<h2>આવેલો માલ અને ચુકવણી</h2>${A.length?`<div class="list">${A.map(inRow).join('')}</div>`:empty('હજુ કોઈ એન્ટ્રી નથી.')}<p class="note">એન્ટ્રી દબાવો એટલે તેમાં ફેરફાર કે રદ કરી શકાશે.</p>`}
   if(sview==='photo'){const P=L.filter(i=>i.active!==false);
@@ -322,7 +346,7 @@ const lineCost=l=>l.cost!=null?+l.cost:+(S.items[l.iid]?.cost||0);
 function reportB(){return rmode==='day'?dayB():rmode==='season'?seasonB():monthB()}
 function monthB(){const os=orders().filter(o=>act(o)&&String(o.date||'').startsWith(month));
   const sales=os.reduce((s,o)=>s+(+o.total||0),0);let cogs=0;const top={};
-  for(const o of os)for(const l of o.lines||[]){const it=S.items[l.iid];cogs+=(+l.qty||0)*lineCost(l);const k=it?it.code+' '+it.name:l.name;top[k]=(top[k]||0)+(+l.qty||0)}
+  for(const o of os)for(const l of o.lines||[]){const it=S.items[l.iid];cogs+=(+l.qty||0)*lineCost(l);const k=it?it.code+' '+it.name:l.name;if(!l.other)top[k]=(top[k]||0)+(+l.qty||0)}
   let rec=0;const modes={};for(const o of orders())for(const p of livePays(o))if(String(p.d).startsWith(month)){rec+=+p.amt||0;modes[p.mode]=(modes[p.mode]||0)+(+p.amt||0)}
   const ex=Object.values(S.expenses).filter(e=>!e.cancel&&String(e.date).startsWith(month));const exp=ex.reduce((s,e)=>s+(+e.amt||0),0);
   const heads={};for(const e of ex)heads[e.head]=(heads[e.head]||0)+(+e.amt||0);
@@ -334,6 +358,7 @@ function monthB(){const os=orders().filter(o=>act(o)&&String(o.date||'').startsW
   return `<section class="big"><span>કુલ વેચાણ</span><b>${rs(sales)}</b><small>${os.length} ઓર્ડર${chg}</small></section>
   <section class="stats">${stat('જમા આવ્યા',rs(rec),'ok')}${stat('ખર્ચ',rs(exp))}${stat('અંદાજિત નફો',rs(profit),profit<0?'due':'ok')}</section>
   <p class="note">નફો = વેચાણ − માલની પડતર (${rs(cogs)}) − ખર્ચ. પડતર બિલ બન્યું ત્યારના ભાવથી ગણાય છે.</p>
+  <div class="btns"><button class="b2" data-a="xls" data-v="${esc(month)}|${esc(month)}">Excel ફાઇલ (આ મહિનો)</button></div>
   <h2>રોજનું વેચાણ</h2>${mx?`<div class="days" role="img" aria-label="મહિનાના દરેક દિવસનું વેચાણ">${dd.map((v,i)=>`<div class="day"><i style="height:${v?Math.max(3,v/mx*100):0}%"></i><span>${i===0||(i+1)%5===0?i+1:''}</span></div>`).join('')}</div><div class="dayax"></div>`:empty('આ મહિને હજુ વેચાણ નથી.')}
   <h2>સૌથી વધુ વેચાતી ડિઝાઇન</h2>${Object.keys(top).length?bars(Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,8),v=>v+' નંગ'):empty('—')}
   <h2>જમા કઈ રીતે આવ્યા</h2>${rec?bars(Object.entries(modes).sort((a,b)=>b[1]-a[1]),rs):empty('—')}
@@ -354,7 +379,7 @@ function dayB(){const d=rday||today(),x=dayData(d),inc=Object.values(x.m).reduce
 function dayText(d){const x=dayData(d),s=shop();return `*${s.name} - રોજમેળ ${fmtD(d)}*\n\nવેચાણ: ${rs(x.sale)} (${x.os.length} બિલ)\n`+Object.entries(x.m).map(([k,v])=>`${k} જમા: ${rs(v)}`).join('\n')+`\nખર્ચ: ${rs(x.exp)}\nસપ્લાયરને આપ્યા: ${rs(x.supPaid)}\n\n*રોકડ ગલ્લામાં વધ્યા: ${rs(x.cash)}*`}
 function seasonB(){const f=sFrom||month,t=sTo||month;const inR=d=>{const m=String(d||'').slice(0,7);return m>=f&&m<=t};
   const os=orders().filter(o=>act(o)&&inR(o.date)),sales=os.reduce((s,o)=>s+(+o.total||0),0);let cogs=0;const top={},kind={};
-  for(const o of os)for(const l of o.lines||[]){const it=S.items[l.iid];cogs+=(+l.qty||0)*lineCost(l);const k=it?it.code+' '+it.name:l.name;top[k]=(top[k]||0)+(+l.qty||0);const kd=it?.kind||'બીજું';kind[kd]=(kind[kd]||0)+(+l.qty||0)*(+l.rate||0)}
+  for(const o of os)for(const l of o.lines||[]){const it=S.items[l.iid];cogs+=(+l.qty||0)*lineCost(l);const k=it?it.code+' '+it.name:l.name;if(!l.other)top[k]=(top[k]||0)+(+l.qty||0);const kd=l.other?'બીજા ચાર્જ':(it?.kind||'બીજું');kind[kd]=(kind[kd]||0)+(+l.qty||0)*(+l.rate||0)}
   const exp=Object.values(S.expenses).filter(e=>!e.cancel&&inR(e.date)).reduce((s,e)=>s+(+e.amt||0),0);
   /* reorder: sold in last 60 days vs stock now */
   const sm=stockMap(),sold60={},cut=(()=>{const d=new Date();d.setDate(d.getDate()-60);return d.toISOString().slice(0,10)})();
@@ -363,6 +388,7 @@ function seasonB(){const f=sFrom||month,t=sTo||month;const inR=d=>{const m=Strin
   const cust=new Set(os.map(o=>digits(o.phone)||o.name)).size;
   return `<section class="big"><span>${fmtM(f)} થી ${fmtM(t)}</span><b>${rs(sales)}</b><small>${os.length} ઓર્ડર · ${cust} ગ્રાહક · સરેરાશ ઓર્ડર ${rs(os.length?sales/os.length:0)}</small></section>
   <section class="stats">${stat('માલની પડતર',rs(cogs))}${stat('ખર્ચ',rs(exp))}${stat('અંદાજિત નફો',rs(sales-cogs-exp),sales-cogs-exp<0?'due':'ok')}</section>
+  <div class="btns"><button class="b2" data-a="xls" data-v="${esc(f)}|${esc(t)}">Excel ફાઇલ (આ સમયગાળો)</button></div>
   <h2>ફરી મંગાવવા જેવો માલ</h2>${re.length?`<div class="list">${re.map(i=>`<div class="row"><span><b>${esc(i.code)}</b> ${esc(i.name)}<small>છેલ્લા ૬૦ દિવસમાં ${sold60[i.id]} નંગ વેચાયા</small></span><span class="qty bad">${sm[i.id]}<small> બાકી</small></span></div>`).join('')}</div>`:empty('હાલ કોઈ માલ ખૂટે તેવું નથી.')}
   <h2>સૌથી વધુ વેચાતી ડિઝાઇન</h2>${Object.keys(top).length?bars(Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,12),v=>v+' નંગ'):empty('—')}
   <h2>પ્રકાર પ્રમાણે વેચાણ</h2>${Object.keys(kind).length?bars(Object.entries(kind).sort((a,b)=>b[1]-a[1]),rs):empty('—')}`}
@@ -433,20 +459,21 @@ function words(n){n=Math.round(+n||0);if(!n)return 'Zero Rupees Only';
   const p=[];const cr=Math.floor(n/1e7);n%=1e7;const lk=Math.floor(n/1e5);n%=1e5;const th=Math.floor(n/1e3);n%=1e3;
   if(cr)p.push(three(cr)+' Crore');if(lk)p.push(two(lk)+' Lakh');if(th)p.push(two(th)+' Thousand');if(n)p.push(three(n));return p.join(' ')+' Rupees Only'}
 function qrImg(text){try{if(typeof qrcode!=='function')return '';const q=qrcode(0,'M');q.addData(text);q.make();return `<img class="qr" alt="UPI QR" src="${q.createDataURL(4,0)}">`}catch(e){return ''}}
-function invHtml(o){const s=shop(),L=o.lines||[],sub=L.reduce((x,l)=>x+(+l.qty||0)*(+l.rate||0),0),tq=L.reduce((x,l)=>x+(+l.qty||0),0),pd=paid(o),bal=due(o),net=+o.total||0,ex=extra(o);
-  const amt=bal>0?bal:0,upi=s.upi&&!o.cancel?`upi://pay?pa=${encodeURIComponent(s.upi)}&pn=${encodeURIComponent(s.owner||s.name)}${amt?'&am='+amt.toFixed(2):''}&cu=INR&tn=${encodeURIComponent('Bill '+o.no)}`:'';
-  const terms=String(s.terms||'').split('\n').map(x=>x.trim()).filter(Boolean);
-  return `<div class="inv">${o.cancel?'<div class="wm">CANCELLED</div>':''}${docHead(s)}
+function invHtml(o,Q){const s=shop(),L=o.lines||[],sub=L.reduce((x,l)=>x+(+l.qty||0)*(+l.rate||0),0),tq=L.filter(l=>!l.other).reduce((x,l)=>x+(+l.qty||0),0),pd=Q?0:paid(o),bal=Q?0:due(o),net=+o.total||0,ex=Q?0:extra(o);
+  const amt=bal>0?bal:0,upi=s.upi&&!o.cancel&&!Q?`upi://pay?pa=${encodeURIComponent(s.upi)}&pn=${encodeURIComponent(s.owner||s.name)}${amt?'&am='+amt.toFixed(2):''}&cu=INR&tn=${encodeURIComponent('Bill '+o.no)}`:'';
+  const terms=(Q?['This is an estimate, not a bill. Rates valid for 15 days.']:[]).concat(String(s.terms||'').split('\n').map(x=>x.trim()).filter(Boolean));
+  return `<div class="inv">${o.cancel||Q&&o.status==='x'?'<div class="wm">CANCELLED</div>':''}${docHead(s)}
   <div class="ib"><div class="ibl"><span class="k">Bill To:</span><div><b class="cn">${esc(o.name)}</b>${o.place?`<div>${esc(o.place)}</div>`:''}${o.phone?`<div>Mo. ${esc(o.phone)}</div>`:''}</div></div>
-  <div class="ibr"><div class="ttl">Bill</div><div class="kv"><span>Number:</span><b>${esc(o.no)}</b></div><div class="kv"><span>Date:</span><b>${dLong(o.date)}</b></div>${o.del?`<div class="kv"><span>Delivery:</span><b>${dLong(o.del)}</b></div>`:''}</div></div>
+  <div class="ibr"><div class="ttl">${Q?'Estimate':'Bill'}</div><div class="kv"><span>Number:</span><b>${Q?'E-'+esc(o.qno):esc(o.no)}</b></div><div class="kv"><span>Date:</span><b>${dLong(o.date)}</b></div>${o.del?`<div class="kv"><span>Delivery:</span><b>${dLong(o.del)}</b></div>`:''}</div></div>
   <table class="itb"><thead><tr><th>#</th><th>Item</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead>
-  <tbody>${L.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.name)}</td><td class="n">${esc(l.qty)} Pcs</td><td class="n">${money(l.rate)}</td><td class="n">${money(l.qty*l.rate)}</td></tr>`).join('')}<tr class="fill"><td></td><td></td><td></td><td></td><td></td></tr></tbody>
+  <tbody>${L.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.name)}</td><td class="n">${esc(l.qty)}${l.other?'':' Pcs'}</td><td class="n">${money(l.rate)}</td><td class="n">${money(l.qty*l.rate)}</td></tr>`).join('')}<tr class="fill"><td></td><td></td><td></td><td></td><td></td></tr></tbody>
   <tfoot><tr><td></td><td class="n">Total qty</td><td class="n">${tq} (Pcs)</td><td></td><td></td></tr></tfoot></table>
-  <div class="if"><div class="ifl"><div class="k">Net Payable in Words</div><b>${words(net)}</b>
+  <div class="if"><div class="ifl"><div class="k">${Q?'Estimated Amount in Words':'Net Payable in Words'}</div><b>${words(net)}</b>
   <div class="sp">${upi?qrImg(upi):''}<div><b>${upi?'Scan & Pay ₹ '+money(amt||net):'Payment'}</b><div>${esc(s.owner)}</div>${s.upi?`<div>UPI: ${esc(s.upi)}</div>`:''}<div>Mo: ${esc(s.phone)}</div>${s.upi?'<div>Google Pay / PhonePe / Paytm</div>':''}</div></div></div>
   <div class="ifr"><div class="kv"><span>Basic Amount</span><span>₹ ${money(sub)}</span></div>${+o.disc?`<div class="kv"><span>Discount</span><span>- ₹ ${money(o.disc)}</span></div>`:''}
-  <div class="kv nb"><span>Net payable</span><b>₹ ${money(net)}</b></div><div class="kv"><span>Received</span><span>₹ ${money(pd)}</span></div><div class="kv"><b>Balance</b><b>₹ ${money(bal)}</b></div>${ex>0?`<div class="kv"><b>Refund due</b><b>₹ ${money(ex)}</b></div>`:''}</div></div>
+  <div class="kv nb"><span>${Q?'Estimated total':'Net payable'}</span><b>₹ ${money(net)}</b></div>${Q?`<div class="kv"><span>Valid till</span><span>${dLong(addDays(o.date,15))}</span></div>`:`<div class="kv"><span>Received</span><span>₹ ${money(pd)}</span></div><div class="kv"><b>Balance</b><b>₹ ${money(bal)}</b></div>`}${ex>0?`<div class="kv"><b>Refund due</b><b>₹ ${money(ex)}</b></div>`:''}</div></div>
   <div class="ig"><div class="tc"><div class="k">Terms and Conditions</div>${terms.map((x,i)=>`<div>(${i+1}) ${esc(x)}</div>`).join('')}</div><div class="sig"><div>For, ${esc(s.name)}</div><div class="sl">Authorised Signature</div></div></div></div>`}
+const addDays=(d,n)=>{const x=new Date(d||today());x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
 function docHead(s){const ini=String(s.name).split(/\s+/).map(w=>w[0]||'').join('').slice(0,2);
   return `<div class="ih"><div class="il">${s.logo&&/^data:image\//.test(s.logo)?`<img src="${esc(s.logo)}" alt="">`:`<div class="mono">${esc(ini)}</div>`}</div>
   <div class="it"><div class="in">${esc(s.name)}</div>${s.addr?`<div>${esc(s.addr)}</div>`:''}<div>Prop. ${esc(s.owner)}</div><div><b>MO. ${esc(s.phone)}</b>${s.email?' | Email: '+esc(s.email):''}</div></div></div>`}
@@ -457,6 +484,10 @@ function showDoc(title,btns,html){openSheet(title,`${btns}<div class="invw" id="
 function billSheet(id){const o=S.orders[id];if(!o)return closeSheet();cur=id;F=null;
   showDoc(`બિલ #${esc(o.no)}`,`<div class="btns"><button class="b1" data-a="pdf" data-v="pdf">PDF મોકલો / સેવ</button><button class="b2" data-a="pdf" data-v="png">ફોટો</button><a class="b2" href="${esc(wa(o.phone,billText(o)))}" target="_blank" rel="noopener">WhatsApp મેસેજ</a><button class="b2" data-a="openOrder" data-v="${esc(o.id)}">ઓર્ડર / જમા</button></div>
   ${shop().upi||!own()?'':'<p class="note">"વધુ" → દુકાનમાં UPI ID ઉમેરશો એટલે બિલમાં Scan &amp; Pay QR આવશે.</p>'}`,invHtml(o))}
+function quoteText(x){const s=shop();return `*${s.name}*\nMO. ${s.phone}\n\n*અંદાજ (Estimate) E-${x.qno}*  તારીખ: ${fmtD(x.date)}\nનમસ્તે ${x.name},\n\n`+(x.lines||[]).map((l,i)=>`${i+1}) ${l.name} - ${l.qty}${l.other?'':' નંગ'} x ₹${money(l.rate)} = ₹${money(l.qty*l.rate)}`).join('\n')+(+x.disc?`\nડિસ્કાઉન્ટ: - ₹${money(x.disc)}`:'')+`\n\n*કુલ અંદાજ: ₹${money(x.total)}*\nઆ ભાવ ${fmtD(addDays(x.date,15))} સુધી માન્ય છે.\n\nઓર્ડર આપવા જણાવશો. આભાર - ${s.name}`}
+function quoteSheet(id){const x=S.quotes[id];if(!x)return closeSheet();cur=id;F=null;const open=x.status==='open';
+  showDoc(`અંદાજ E-${esc(x.qno)}`,`<div class="btns"><button class="b1" data-a="quotePdf" data-v="pdf">PDF મોકલો / સેવ</button>${x.phone?`<a class="b2" href="${esc(wa(x.phone,quoteText(x)))}" target="_blank" rel="noopener">WhatsApp મેસેજ</a>`:''}</div>
+  <div class="btns">${open?`<button class="b1" data-a="quoteToOrder">✓ ઓર્ડર બનાવો</button><button class="b2" data-a="editQuote" data-v="${esc(x.id)}">ફેરફાર</button><button class="b2 danger" data-a="quoteX">રદ કરો</button>`:x.status==='done'?`<button class="b2" data-a="openOrder" data-v="${esc(x.orderId)}">ઓર્ડર #${esc(x.orderNo)} જુઓ</button>`:'<p class="pill x big">આ અંદાજ રદ થયેલો છે</p>'}</div>`,invHtml(x,true))}
 const loadLib=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
 /* share on phone (WhatsApp etc.), else download */
 async function giveFile(blob,name,mime,text){const file=new File([blob],name,{type:mime});
@@ -476,6 +507,25 @@ async function renderBlob(html,kind){let host;
       if(p)pdf.addPage();pdf.addImage(cc.toDataURL('image/jpeg',0.92),'JPEG',0,0,W,cc.height*W/c.width)}}
     return pdf.output('blob')}
   finally{if(host)host.remove()}}
+async function exportXls(f,t){if(busy)return;busy=true;toast('Excel ફાઇલ બને છે…');
+  try{const inR=d=>{const m=String(d||'').slice(0,7);return m>=f&&m<=t};
+    const B=orders().filter(o=>inR(o.date)).sort((a,b)=>(+a.no)-(+b.no)).map(o=>({'બિલ નં':+o.no,'તારીખ':fmtD(o.date),'ગ્રાહક':o.name,'ફોન':o.phone||'','ગામ':o.place||'','વસ્તુઓ':(o.lines||[]).map(l=>`${l.name} x${l.qty} @${l.rate}`).join(', '),'ડિસ્કાઉન્ટ':+o.disc||0,'કુલ':o.cancel?0:+o.total||0,'જમા':paid(o),'બાકી':due(o),'સ્ટેટસ':o.cancel?'રદ':STATUS[+o.status||0]}));
+    const P=[];for(const o of orders())for(const p of o.pays||[])if(inR(p.d))P.push({'તારીખ':fmtD(p.d),'બિલ નં':+o.no,'ગ્રાહક':o.name,'રીત':p.mode+(p.via?' ('+p.via+')':''),'રકમ':p.x?0:+p.amt||0,'નોંધ':p.x?'રદ કરેલું':''});
+    const E=Object.values(S.expenses).filter(e=>inR(e.date)).sort((a,b)=>String(a.date).localeCompare(b.date)).map(e=>({'તારીખ':fmtD(e.date),'પ્રકાર':e.head,'નોંધ':e.note||'','રકમ':e.cancel?0:+e.amt||0,'સ્થિતિ':e.cancel?'રદ':''}));
+    const I=Object.values(S.stockin).filter(s=>inR(s.date)).sort((a,b)=>String(a.date).localeCompare(b.date)).map(s=>{const it=S.items[s.iid];return {'તારીખ':fmtD(s.date),'સપ્લાયર':s.sup||'','ડિઝાઇન':s.iid?(it?it.code+' '+it.name:'?'):'(ચુકવણી)','નંગ':+s.qty||0,'ભાવ':+s.rate||0,'માલની રકમ':s.x?0:(+s.qty>0?+s.qty:0)*(+s.rate||0),'ચૂકવ્યા':s.x?0:+s.paid||0,'રીત':s.pmode||'','સ્થિતિ':s.x?'રદ':''}});
+    const sm=stockMap(),K=items().map(i=>({'કોડ':i.code,'નામ':i.name,'પ્રકાર':i.kind,'સ્ટોક':sm[i.id],'પડતર ભાવ':+i.cost||0,'વેચાણ ભાવ':+i.price||0,'સ્ટોકની કિંમત (પડતર)':sm[i.id]*(+i.cost||0)}));
+    const sum=(a,k)=>a.reduce((x,r)=>x+(+r[k]||0),0);
+    const Z=[{'વિગત':'સમયગાળો','રકમ':`${fmtM(f)} - ${fmtM(t)}`},{'વિગત':'કુલ વેચાણ','રકમ':sum(B,'કુલ')},{'વિગત':'કુલ જમા','રકમ':sum(P,'રકમ')},{'વિગત':'કુલ ખર્ચ','રકમ':sum(E,'રકમ')},{'વિગત':'કુલ ખરીદી (માલ)','રકમ':sum(I,'માલની રકમ')},{'વિગત':'સપ્લાયરને ચૂકવ્યા','રકમ':sum(I,'ચૂકવ્યા')},{'વિગત':'હાલની બાકી ઉઘરાણી (બધા બિલ)','રકમ':orders().reduce((x,o)=>x+due(o),0)}];
+    const name=`KHODAL-hisab-${f}${t!==f?'-to-'+t:''}`;
+    try{if(!window.XLSX)await loadLib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+      const wb=XLSX.utils.book_new();const add=(rows,n)=>{const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{'':'કોઈ એન્ટ્રી નથી'}]);ws['!cols']=Object.keys(rows[0]||{a:1}).map(k=>({wch:Math.max(10,Math.min(40,String(k).length+4,...rows.slice(0,200).map(r=>String(r[k]??'').length+2)))}));XLSX.utils.book_append_sheet(wb,ws,n)};
+      add(Z,'સારાંશ');add(B,'બિલ');add(P,'જમા');add(E,'ખર્ચ');add(I,'ખરીદી');add(K,'સ્ટોક');
+      const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});const r=await giveFile(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      toast(r==='cancel'?'રદ કર્યું':r==='saved'?'Excel ફાઇલ Download માં સેવ થઈ ✓':'Excel ફાઇલ મોકલી ✓')}
+    catch(e){console.log('xlsx',e);const csv=r=>{if(!r.length)return '';const k=Object.keys(r[0]);return [k.join(',')].concat(r.map(x=>k.map(c=>'"'+String(x[c]??'').replace(/"/g,'""')+'"').join(','))).join('\n')};
+      const txt='\ufeff'+['સારાંશ',csv(Z),'','બિલ',csv(B),'','જમા',csv(P),'','ખર્ચ',csv(E),'','ખરીદી',csv(I),'','સ્ટોક',csv(K)].join('\n');
+      const r=await giveFile(new Blob([txt],{type:'text/csv'}),name+'.csv','text/csv');toast(r==='cancel'?'રદ કર્યું':'CSV ફાઇલ બની (Excel માં ખૂલશે) ✓')}}
+  finally{busy=false}}
 let busy=false;
 async function makeDoc(html,base,kind,okMsg){if(busy)return;busy=true;toast(kind==='png'?'ફોટો બને છે…':'PDF બને છે…');
   try{const b=await renderBlob(html,kind);const name=base.replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,'-').slice(0,50)+(kind==='png'?'.png':'.pdf');
@@ -531,25 +581,35 @@ function orderSheet(id){const o=S.orders[id];if(!o)return closeSheet();cur=id;F=
   ${o.phone?'':'<p class="note">ગ્રાહકનો ફોન નંબર ઉમેરશો તો WhatsApp મેસેજ મોકલી શકાશે.</p>'}
   <div class="btns">${o.cancel?'':`<button class="b2" data-a="editOrder" data-v="${esc(o.id)}">ફેરફાર</button><button class="b2 danger" data-a="cancelOrder">બિલ રદ કરો</button>`}</div>`)}
 const fTotal=()=>F.lines.reduce((s,l)=>s+(+l.qty||0)*(+l.rate||0),0)-(+F.disc||0);
-function linesHtml(){const sm=stockMap();return F.lines.map((l,i)=>{const it=S.items[l.iid];const short=it&&+l.qty>sm[l.iid]+(F.id?(S.orders[F.id].lines||[]).filter(x=>x.iid===l.iid).reduce((s,x)=>s+(+x.qty||0),0):0);
-  return `<div class="ln">${thumb(it,'lth')}<select data-l="${i}:iid" aria-label="વસ્તુ">${itemOpts(l.iid).map(([v,t])=>`<option value="${esc(v)}" ${v===l.iid?'selected':''}>${esc(t)}</option>`).join('')}</select>
-  <div class="lq"><label><span>નંગ</span><input type="number" inputmode="numeric" data-l="${i}:qty" value="${esc(l.qty)}"></label><label><span>ભાવ ₹ (નંગ દીઠ)</span><input type="number" inputmode="decimal" data-l="${i}:rate" value="${esc(l.rate)}"></label><button class="rm" data-a="rmLine" data-v="${i}" aria-label="આ વસ્તુ કાઢો">✕</button></div>
-  ${short?`<div class="lw">ધ્યાન: સ્ટોકમાં આટલા નંગ નથી</div>`:''}</div>`}).join('')}
-function orderForm(id){const o=id?S.orders[id]:null;
+const CHARGES=['છપાઈ ચાર્જ','ડિઝાઇન ચાર્જ','ડિલિવરી ચાર્જ','ફોટો ચાર્જ','કવર છપાઈ'];
+function pickHtml(i,qs){const sm=stockMap(),t=String(qs||'').trim().toLowerCase();
+  const L=items().filter(x=>x.active!==false&&(!t||[x.code,x.name,x.kind].join(' ').toLowerCase().includes(t))).slice(0,30);
+  return L.length?L.map(x=>`<button class="pk" data-a="pickIt" data-v="${i}|${esc(x.id)}">${thumb(x,'pimg')||'<span class="pimg noimg">—</span>'}<b>${esc(x.code)}</b><span>${esc(x.name!==x.code?x.name:x.kind)}</span><span class="${sm[x.id]<=0?'bad':''}">સ્ટોક ${sm[x.id]}${+x.price?' · '+rs(x.price):''}</span></button>`).join(''):'<p class="note">આ નામ/કોડની કોઈ ડિઝાઇન નથી.</p>'}
+function linesHtml(){const sm=stockMap(),src=F.id&&!F._q?S.orders[F.id]:null;return F.lines.map((l,i)=>{
+  const rm=`<button class="rm" data-a="rmLine" data-v="${i}" aria-label="આ લાઇન કાઢો">✕</button>`;
+  if(l.other)return `<div class="ln"><label class="f" style="margin-top:0"><span>ચાર્જનું નામ</span><input data-l="${i}:name" value="${esc(l.name)}" list="chg" autocomplete="off" placeholder="જેમ કે છપાઈ ચાર્જ"></label>
+    <div class="lq"><label><span>નંગ</span><input type="number" inputmode="numeric" data-l="${i}:qty" value="${esc(l.qty)}"></label><label><span>ભાવ ₹</span><input type="number" inputmode="decimal" data-l="${i}:rate" value="${esc(l.rate)}"></label>${rm}</div></div>`;
+  const it=S.items[l.iid];
+  if(!it)return `<div class="ln"><div style="display:flex;gap:8px"><input class="lsearch" data-ls="${i}" value="${esc(l.q||'')}" placeholder="ડિઝાઇન કોડ કે નામ લખો" autocomplete="off" aria-label="ડિઝાઇન શોધો">${rm}</div><div class="pick" id="pk${i}">${pickHtml(i,l.q)}</div></div>`;
+  const short=+l.qty>sm[l.iid]+(src?(src.lines||[]).filter(x=>x.iid===l.iid).reduce((s,x)=>s+(+x.qty||0),0):0);
+  return `<div class="ln"><div class="sel">${thumb(it,'lth')}<div style="flex:1"><b>${esc(it.code)}</b> ${it.name!==it.code?esc(it.name):''}<small>${esc(it.kind)} · સ્ટોક ${sm[it.id]}</small></div><button class="b2" style="min-height:38px;padding:4px 10px" data-a="lnChange" data-v="${i}">બદલો</button></div>
+  <div class="lq"><label><span>નંગ</span><input type="number" inputmode="numeric" data-l="${i}:qty" value="${esc(l.qty)}"></label><label><span>ભાવ ₹ (નંગ દીઠ)</span><input type="number" inputmode="decimal" data-l="${i}:rate" value="${esc(l.rate)}"></label>${rm}</div>
+  ${short&&!F._q?`<div class="lw">ધ્યાન: સ્ટોકમાં આટલા નંગ નથી</div>`:''}${!(+l.rate>0)?`<div class="lw">ભાવ ₹0 છે, ભાવ લખો</div>`:''}</div>`}).join('')+`<datalist id="chg">${CHARGES.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`}
+function orderForm(id,isQ){const o=id?(isQ?S.quotes[id]:S.orders[id]):null;
   if(!o&&!items().some(i=>i.active!==false)){toast(own()?'પહેલાં "સ્ટોક" માં ડિઝાઇન ઉમેરો':'માલિકે હજુ ડિઝાઇન ઉમેરી નથી');return go('stock')}
-  F=o?{...clone(o),_t:'order',lines:clone(o.lines||[])}:{_t:'order',date:today(),name:'',phone:'',place:'',wed:'',del:'',print:'',note:'',disc:'',lines:[{iid:'',name:'',qty:'',rate:''}],adv:'',mode:MODES[0]};
+  F=o?{...clone(o),_t:'order',_q:!!isQ,lines:clone(o.lines||[])}:{_t:'order',_q:!!isQ,date:today(),name:'',phone:'',place:'',wed:'',del:'',print:'',note:'',disc:'',lines:[{iid:'',name:'',qty:'',rate:''}],adv:'',mode:MODES[0]};
   const seen=new Set(),custs=orders().filter(x=>{const k=digits(x.phone);if(!k||seen.has(k))return false;seen.add(k);return true}).slice(0,300);
-  openSheet(o?`બિલ #${esc(o.no)} માં ફેરફાર`:'નવો ઓર્ડર',`<div class="form">
+  openSheet(isQ?(o?`અંદાજ E-${esc(o.qno)} માં ફેરફાર`:'નવો અંદાજ (કોટેશન)'):(o?`બિલ #${esc(o.no)} માં ફેરફાર`:'નવો ઓર્ડર'),`<div class="form">${isQ?'<p class="note">અંદાજથી સ્ટોક કે હિસાબ બદલાતા નથી. ગ્રાહક હા પાડે ત્યારે "ઓર્ડર બનાવો" દબાવજો.</p>':''}
   ${fld('ગ્રાહકનો ફોન (10 આંકડા)','phone','tel','list="custs" inputmode="numeric" autocomplete="off"')}<datalist id="custs">${custs.map(x=>`<option value="${esc(x.phone)}">${esc(x.name)}</option>`).join('')}</datalist>
   <div class="lw" id="phw"></div>
   ${fld('ગ્રાહકનું નામ *','name')}
-  <h3>વસ્તુઓ</h3><div id="flines">${linesHtml()}</div><button class="b2" data-a="addLine">+ બીજી વસ્તુ (કવર, સ્ટીકર…)</button>
-  ${o?'':`<div class="two">${fld('એડવાન્સ જમા ₹','adv','number','inputmode="numeric"')}${sel('કઈ રીતે','mode',MODES.map(m=>[m,m]))}</div>`}
+  <h3>વસ્તુઓ</h3><div id="flines">${linesHtml()}</div><div class="btns" style="margin-top:0"><button class="b2" data-a="addLine">+ બીજી ડિઝાઇન (કવર, સ્ટીકર…)</button><button class="b2" data-a="addOther">+ બીજો ચાર્જ (છપાઈ, ડિઝાઇન…)</button></div>
+  ${o||isQ?'':`<div class="two">${fld('એડવાન્સ જમા ₹','adv','number','inputmode="numeric"')}${sel('કઈ રીતે','mode',MODES.map(m=>[m,m]))}</div>`}
   ${fld('ડિલિવરી તારીખ','del','date')}
   <details class="more" ${o?'open':''}><summary>વધુ વિગત (ગામ, લગ્ન તારીખ, લખાણ, ડિસ્કાઉન્ટ)</summary>
   ${fld('ગામ / સરનામું','place')}
   <div class="two">${fld('લગ્નની તારીખ','wed','date')}${fld('ડિસ્કાઉન્ટ ₹','disc','number','inputmode="numeric"')}</div>
-  ${o?fld('બિલ તારીખ','date','date'):''}
+  ${o?fld(isQ?'અંદાજ તારીખ':'બિલ તારીખ','date','date'):''}
   <label class="f"><span>કંકોત્રીમાં છાપવાનું લખાણ (વર-કન્યાના નામ વગેરે)</span><textarea data-f="print" rows="3">${esc(F.print)}</textarea></label>
   <label class="f"><span>નોંધ</span><textarea data-f="note" rows="2">${esc(F.note)}</textarea></label></details>
   <div class="ftot"><span>કુલ</span><b id="ftot">${rs(fTotal())}</b></div>
@@ -561,11 +621,12 @@ async function allocNo(){const local=nextNo();if(!db||!fb||navigator.onLine===fa
   try{const ref=fb.FS.doc(fb.fdb,BASE+'meta/counter');
     const n=await Promise.race([fb.FS.runTransaction(fb.fdb,async t=>{const d=await t.get(ref);const n=Math.max(local,(d.exists()?+d.data().n||0:0)+1);t.set(ref,{id:'counter',n});return n}),new Promise((_,r)=>setTimeout(()=>r(new Error('slow')),5000))]);
     return n}catch(e){console.log('counter',e);return local}}
-function itemForm(id){const it=id?S.items[id]:null;
-  F=it?{...clone(it),_t:'item'}:{_t:'item',code:'',name:'',kind:KINDS[0],cost:'',price:'',open:'',min:'',active:true};
-  openSheet(it?'ડિઝાઇન બદલો':'નવી ડિઝાઇન',`<div class="form"><div class="two">${fld('ડિઝાઇન કોડ *','code')}${sel('પ્રકાર','kind',KINDS.map(k=>[k,k]))}</div>${fld('નામ / વર્ણન *','name')}
+let inDraft=null;
+function itemForm(id,fromIn){const it=id?S.items[id]:null;
+  F=it?{...clone(it),_t:'item'}:{_t:'item',code:'',name:'',kind:KINDS[0],cost:fromIn&&inDraft?inDraft.rate:'',price:'',open:'',min:'',active:true,_in:!!fromIn};
+  openSheet(it?'ડિઝાઇન બદલો':'નવી ડિઝાઇન',`<div class="form">${F._in?'<p class="note">નવી ડિઝાઇન સેવ થશે એટલે "માલ આવ્યો" ફોર્મ પાછું ખૂલશે, તેમાં નંગ લખજો.</p>':''}<div class="two">${fld('ડિઝાઇન કોડ *','code')}${sel('પ્રકાર','kind',KINDS.map(k=>[k,k]))}</div>${fld('નામ / વર્ણન *','name')}
   <div class="two">${fld('પડતર ભાવ ₹ (નંગ દીઠ)','cost','number','inputmode="decimal"')}${fld('વેચાણ ભાવ ₹','price','number','inputmode="decimal"')}</div>
-  <div class="two">${it?'':fld('શરૂઆતનો સ્ટોક','open','number','inputmode="numeric"')}${fld('આટલા નંગથી ઓછા થાય તો ચેતવણી','min','number','inputmode="numeric"')}</div>
+  <div class="two">${it||F._in?'':fld('શરૂઆતનો સ્ટોક','open','number','inputmode="numeric"')}${fld('આટલા નંગથી ઓછા થાય તો ચેતવણી','min','number','inputmode="numeric"')}</div>
   ${it?`<p class="note">હાલનો સ્ટોક: <b>${stockMap()[it.id]}</b> નંગ. સ્ટોક બદલવા "માલ આવ્યો" વાપરો (ઘટ/નુકસાન માટે માઇનસ નંગ લખો).</p><label class="chk"><input type="checkbox" data-f="active" ${it.active!==false?'checked':''}> વેચાણમાં ચાલુ છે</label>`:''}
   <div class="f"><span>ડિઝાઇનનો ફોટો</span><div class="logo-row"><div id="imgP">${F.img?`<img class="lp" src="${esc(F.img)}" alt="">`:'<span class="note">ફોટો નથી</span>'}</div><label class="b2">ફોટો પાડો / પસંદ કરો<input type="file" accept="image/*" data-c="itemImg" hidden></label>${F.img?'<button class="b2" data-a="rmImg">કાઢો</button>':''}</div></div>
   <button class="b1 wide" data-a="saveItem">સેવ કરો</button></div>`)}
@@ -577,7 +638,7 @@ const supNames=()=>{const m={};for(const s of liveIn())if(String(s.sup||'').trim
 const supList=()=>`<datalist id="sups">${supNames().map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`;
 function inForm(id,pre){const o=id?S.stockin[id]:null;
   F=o?{...clone(o),_t:'in',pmode:o.pmode||'રોકડા'}:{_t:'in',date:today(),iid:'',qty:'',rate:'',sup:pre||'',paid:'',pmode:'રોકડા'};
-  openSheet(o?'માલ આવ્યો: ફેરફાર':'માલ આવ્યો',`<div class="form">${sel('ડિઝાઇન *','iid',itemOpts(F.iid))}<div class="two">${fld('નંગ * (ઘટ માટે − લખો)','qty','number','inputmode="numeric"')}${own()?fld('ભાવ ₹ (નંગ દીઠ)','rate','number','inputmode="decimal"'):''}</div>
+  openSheet(o?'માલ આવ્યો: ફેરફાર':'માલ આવ્યો',`<div class="form">${sel('ડિઝાઇન *','iid',own()&&!o?itemOpts(F.iid).concat([['__new','+ નવી ડિઝાઇન ઉમેરો (યાદીમાં નથી)']]):itemOpts(F.iid))}<div class="two">${fld('નંગ * (ઘટ માટે − લખો)','qty','number','inputmode="numeric"')}${own()?fld('ભાવ ₹ (નંગ દીઠ)','rate','number','inputmode="decimal"'):''}</div>
   ${fld('સપ્લાયર / પ્રેસ','sup','text','list="sups" autocomplete="off"')}${supList()}
   ${own()?`<div class="two">${fld('હમણાં ચૂકવ્યા ₹','paid','number','inputmode="numeric"')}${sel('કઈ રીતે','pmode',MODES.map(m=>[m,m]))}</div>`:''}${fld('તારીખ','date','date')}
   ${own()&&!o?'<p class="note">ભાવ × નંગ = સપ્લાયરને આપવાના. અત્યારે કંઈ ન આપ્યું હોય તો "હમણાં ચૂકવ્યા" ખાલી રાખો.</p>':''}
@@ -650,7 +711,7 @@ async function snapList(){openSheet('જૂના બેકઅપ','<p class="no
 async function snapRestore(d){try{const s=await db.collection('snap').where('date','==',d).limit(100).get();
   const parts=s.docs.map(x=>x.data()).sort((a,b)=>a.i-b.i);if(!parts.length||parts.length!==parts[0].of)return toast('આ બેકઅપ અધૂરું છે');
   restoreObj(JSON.parse(parts.map(p=>p.s).join('')))}catch(e){toast('બેકઅપ ખૂલ્યું નહીં')}}
-async function loadGhLast(){try{const r=await fetch(`https://api.github.com/repos/${GH.repo}/commits?sha=${GH.branch}&per_page=1`);if(!r.ok)return;const j=await r.json();ghLast=j[0]&&j[0].commit&&j[0].commit.committer.date||null;if(tab==='more')render()}catch(e){}}
+async function loadGhLast(){try{const r=await fetch(`https://api.github.com/repos/${GH.repo}/commits?sha=${GH.branch}&per_page=1`);if(!r.ok)return;const j=await r.json();ghLast=j[0]&&j[0].commit&&j[0].commit.committer.date||null;if(gate==='ok'&&(tab==='more'||tab==='home'))render()}catch(e){}}
 async function checkPw(pw){try{const r=await fetch(`https://raw.githubusercontent.com/${GH.repo}/${GH.branch}/backup/latest.kkb?t=${Date.now()}`);if(!r.ok)return null;await unlockKkb(await r.json(),pw);return true}catch(e){return e&&e.name==='OperationError'?false:null}}
 
 /* ---------- actions ---------- */
@@ -662,7 +723,7 @@ const A={
   findCust:v=>{q=v;fsel='all';closeSheet();go('orders')},
   ledger:v=>ledgerSheet(v),
   ledgerPdf:()=>{const x=ledgerData(ledgerKey);if(x.os.length)makeDoc(ledgerHtml(ledgerKey),`Khatu-${x.o0.name}-${today()}`,'pdf','ખાતું મોકલ્યું ✓')},
-  sview:v=>{sview=v;$('#head').innerHTML=stockH();render()},
+  sview:v=>{if(sview==='price'&&v!=='price'&&Object.keys(priceDraft).length&&!confirmLeave())return;sview=v;$('#head').innerHTML=stockH();render()},
   photo:v=>photoSheet(v),
   sharePhoto:async v=>{const i=S.items[v];if(!i||!imgOk(i.img))return;let bl;try{bl=/^data:/.test(i.img)?dataUrlBlob(i.img):await (await fetch(i.img)).blob()}catch(e){return toast('ફોટો ખૂલ્યો નહીં, નેટ તપાસો')}const r=await giveFile(bl,`${i.code}.jpg`,'image/jpeg',`${i.code} ${i.name}\nભાવ: ${rs(i.price)} નંગ દીઠ\n${shop().name} MO. ${shop().phone}`);if(r==='saved')toast('ફોટો Download માં સેવ થયો')},
   rmImg:()=>{F.img='';const e=$('#imgP');if(e)e.innerHTML='<span class="note">ફોટો નથી</span>'},
@@ -679,20 +740,40 @@ const A={
       const x=clone(S.orders[id]);x.pays[+v]={...x.pays[+v],x:true,xBy:stamp(),xAt:Date.now()};put('orders',x);toast('એન્ટ્રી રદ થઈ');orderSheet(id)},()=>orderSheet(id))},
   cancelOrder:()=>{const id=cur,o=S.orders[id];confirmSheet(`બિલ #${esc(o.no)} (${esc(o.name)}) રદ કરવું છે? તેનો સ્ટોક પાછો ઉમેરાશે અને હિસાબમાંથી નીકળી જશે. બિલ ડિલીટ નહીં થાય, "રદ" માં દેખાશે.${paid(o)>0?` ગ્રાહકે ${rs(paid(o))} જમા કરાવ્યા છે, તે "પાછા આપવાના" માં દેખાશે.`:''}`,'હા, રદ કરો',()=>{const x=clone(S.orders[id]);x.cancel=true;x.cancelAt=new Date().toISOString();x.cancelBy=stamp();put('orders',x);orderSheet(id)},()=>orderSheet(id))},
   yes:()=>{const f=pending;pending=null;f&&f()},no:()=>{const b=pendingBack;pendingBack=null;b&&b()},
-  addLine:()=>{F.lines.push({iid:'',name:'',qty:'',rate:''});$('#flines').innerHTML=linesHtml()},
+  addLine:()=>{F.lines.push({iid:'',name:'',qty:'',rate:''});$('#flines').innerHTML=linesHtml();const e=document.querySelector(`[data-ls="${F.lines.length-1}"]`);if(e)e.focus()},
+  addOther:()=>{F.lines.push({other:true,name:'',qty:1,rate:''});$('#flines').innerHTML=linesHtml();const e=document.querySelector(`[data-l="${F.lines.length-1}:name"]`);if(e)e.focus()},
+  pickIt:v=>{const [i,id]=v.split('|'),l=F.lines[+i],it=S.items[id];if(!l||!it)return;l.iid=id;l.q='';l.rate=+it.price>0?it.price:'';F._zeroOk=false;$('#flines').innerHTML=linesHtml();upTot();const e=document.querySelector(`[data-l="${i}:qty"]`);if(e)e.focus()},
+  lnChange:v=>{const l=F.lines[+v];if(!l)return;l.iid='';l.q='';$('#flines').innerHTML=linesHtml();upTot();const e=document.querySelector(`[data-ls="${v}"]`);if(e)e.focus()},
   rmLine:v=>{F.lines.splice(+v,1);if(!F.lines.length)F.lines.push({iid:'',name:'',qty:'',rate:''});$('#flines').innerHTML=linesHtml();upTot()},
   saveOrder:async b=>{if(!String(F.name).trim())return toast('ગ્રાહકનું નામ લખો');
     const ph=normPhone(F.phone);if(ph===null)return toast('ફોન નંબર ખોટો છે: 10 આંકડાનો મોબાઇલ નંબર લખો, અથવા ખાલી રાખો');
-    const old=F.id?S.orders[F.id]:null;
-    const lines=F.lines.filter(l=>l.iid&&+l.qty>0).map(l=>{const it=S.items[l.iid];const prev=old&&(old.lines||[]).find(x=>x.iid===l.iid);
-      return {iid:l.iid,name:it?it.code+' '+it.name:(prev?prev.name:''),qty:+l.qty,rate:+l.rate||0,cost:prev&&prev.cost!=null?+prev.cost:+(it?.cost||0)}});
-    if(!lines.length)return toast('ઓછામાં ઓછી એક વસ્તુ અને નંગ લખો');
+    const isQ=!!F._q,old=F.id?(isQ?S.quotes[F.id]:S.orders[F.id]):null;
+    const lines=[];for(const l of F.lines){
+      if(l.other){const nm=String(l.name||'').trim();if(nm&&+l.qty>0&&+l.rate>0)lines.push({other:true,iid:'',name:nm,qty:+l.qty,rate:+l.rate,cost:0});continue}
+      if(!(l.iid&&+l.qty>0))continue;const it=S.items[l.iid];const prev=old&&(old.lines||[]).find(x=>x.iid===l.iid);
+      lines.push({iid:l.iid,name:it?it.code+' '+it.name:(prev?prev.name:''),qty:+l.qty,rate:+l.rate||0,cost:prev&&prev.cost!=null?+prev.cost:+(it?.cost||0)})}
+    if(!lines.length)return toast('ઓછામાં ઓછી એક ડિઝાઇન (નંગ સાથે) અથવા ચાર્જ લખો');
+    if(lines.some(l=>!l.other&&!(+l.rate>0))&&!F._zeroOk){F._zeroOk=true;return toast('કોઈ ડિઝાઇનનો ભાવ ₹0 છે. ભાવ લખો, અથવા ખરેખર મફત હોય તો ફરી "સેવ કરો" દબાવો')}
     if(A.saveOrder.busy)return;A.saveOrder.busy=true;
-    try{const base=F.id?clone(S.orders[F.id]):{id:uid(),no:await allocNo(),status:0,cancel:false,pays:[],ts:Date.now(),by:stamp()};
-      const sub=lines.reduce((s,l)=>s+l.qty*l.rate,0);
-      Object.assign(base,{date:F.date||today(),name:String(F.name).trim(),phone:ph,place:String(F.place||'').trim(),wed:F.wed||'',del:F.del||'',print:F.print||'',note:F.note||'',disc:+F.disc||0,lines,total:sub-(+F.disc||0)});
+    try{const sub=lines.reduce((s,l)=>s+l.qty*l.rate,0);
+      const common={date:F.date||today(),name:String(F.name).trim(),phone:ph,place:String(F.place||'').trim(),wed:F.wed||'',del:F.del||'',print:F.print||'',note:F.note||'',disc:+F.disc||0,lines,total:sub-(+F.disc||0)};
+      if(isQ){const base=old?clone(old):{id:uid(),qno:quotes().reduce((m,x)=>Math.max(m,+x.qno||0),0)+1,status:'open',ts:Date.now(),by:stamp()};
+        Object.assign(base,common);if(old){base.edited=new Date().toISOString();base.editBy=stamp()}
+        put('quotes',base);toast('અંદાજ E-'+base.qno+' સેવ થયો');quoteSheet(base.id);return}
+      const base=F.id?clone(S.orders[F.id]):{id:uid(),no:await allocNo(),status:0,cancel:false,pays:[],ts:Date.now(),by:stamp()};
+      Object.assign(base,common);
       if(!F.id&&+F.adv>0)base.pays=[{id:uid(),d:today(),amt:+F.adv,mode:F.mode,by:stamp(),at:Date.now()}];if(F.id){base.edited=new Date().toISOString();base.editBy=stamp()}
       put('orders',base);toast('બિલ #'+base.no+' સેવ થયું');billSheet(base.id)}finally{A.saveOrder.busy=false}},
+  newQuote:()=>orderForm(null,true),
+  openQuote:v=>quoteSheet(v),
+  editQuote:v=>orderForm(v,true),
+  quotePdf:v=>{const x=S.quotes[cur];if(x)makeDoc(invHtml(x,true),`Estimate-E${x.qno}-${x.name}`,v||'pdf','અંદાજ મોકલ્યો ✓')},
+  quoteX:()=>{const id=cur,x=S.quotes[id];confirmSheet(`અંદાજ E-${esc(x.qno)} (${esc(x.name)}) રદ કરવો છે?`,'હા, રદ કરો',()=>{const y=clone(S.quotes[id]);y.status='x';y.cancelBy=stamp();put('quotes',y);quoteSheet(id)},()=>quoteSheet(id))},
+  quoteToOrder:()=>{const id=cur,x=S.quotes[id];if(!x||x.status!=='open')return;
+    confirmSheet(`અંદાજ E-${esc(x.qno)} પરથી ${esc(x.name)} નો ઓર્ડર બનાવવો છે? કુલ ${rs(x.total)}. ઓર્ડર બન્યા પછી સ્ટોક ઓછો થશે અને બિલ નંબર મળશે.`,'હા, ઓર્ડર બનાવો',async()=>{
+      const o={id:uid(),no:await allocNo(),status:0,cancel:false,pays:[],ts:Date.now(),by:stamp(),fromQuote:x.qno,date:today(),name:x.name,phone:x.phone||'',place:x.place||'',wed:x.wed||'',del:x.del||'',print:x.print||'',note:x.note||'',disc:+x.disc||0,
+        lines:clone(x.lines||[]).map(l=>l.other?l:{...l,cost:+(S.items[l.iid]?.cost||l.cost||0)}),total:+x.total||0};
+      put('orders',o);const y=clone(S.quotes[id]);y.status='done';y.orderId=o.id;y.orderNo=o.no;put('quotes',y);toast('ઓર્ડર #'+o.no+' બન્યો. એડવાન્સ હોય તો જમા કરો.');orderSheet(o.id)},()=>quoteSheet(id))},
   bill:v=>billSheet(v||cur),
   snapList:()=>snapList(),snapRestore:v=>snapRestore(v),
   pdf:v=>makeFile(cur,v),
@@ -701,8 +782,13 @@ const A={
   saveItem:()=>{if(ownerOnly())return;const code=String(F.code).trim(),name=String(F.name).trim();if(!code||!name)return toast('કોડ અને નામ લખો');
     if(Object.values(S.items).some(i=>i.id!==F.id&&String(i.code).toLowerCase()===code.toLowerCase()))return toast('આ કોડ બીજી ડિઝાઇનમાં છે');
     const o={id:F.id||uid(),code,name,kind:F.kind,cost:+F.cost||0,price:+F.price||0,open:+F.open||0,min:+F.min||0,active:F.active!==false,img:F.img||''};
-    closeSheet();put('items',o);toast('ડિઝાઇન સેવ થઈ')},
+    const back=F._in;closeSheet();put('items',o);toast('ડિઝાઇન સેવ થઈ');
+    if(back){const d=inDraft||{};inDraft=null;inForm(null,d.sup||'');Object.assign(F,{...d,_t:'in',iid:o.id,rate:d.rate!==''&&d.rate!=null?d.rate:o.cost});const r=$('#shc');r.querySelector('[data-f=iid]').value=o.id;for(const k of ['qty','rate','sup','paid','date']){const e=r.querySelector(`[data-f="${k}"]`);if(e&&F[k]!=null)e.value=F[k]}}},
   stockIn:()=>inForm(),
+  xls:v=>{if(ownerOnly())return;const [f,t]=String(v).split('|');exportXls(f,t)},
+  priceSave:()=>{const ids=Object.keys(priceDraft);if(!ids.length)return toast('કોઈ ભાવ બદલ્યો નથી');let n=0;
+    for(const id of ids){const it=S.items[id];if(!it)continue;const d=priceDraft[id],o=clone(it);if(d.cost!=null)o.cost=+d.cost||0;if(d.price!=null)o.price=+d.price||0;if(o.cost!==it.cost||o.price!==it.price){put('items',o);n++}}
+    priceDraft={};render();toast(n+' ડિઝાઇનના ભાવ સેવ થયા')},
   inOpen:v=>inSheet(v),
   inEdit:v=>{const o=S.stockin[v];if(!o)return;o.iid?inForm(v):(own()?spForm(v):toast('આ ફક્ત માલિક કરી શકે'))},
   inX:v=>{const o=S.stockin[v];if(!o)return;confirmSheet(`${fmtD(o.date)} ની આ એન્ટ્રી રદ કરવી છે?${o.iid?` સ્ટોકમાંથી ${esc(o.qty)} નંગ ${+o.qty>0?'ઓછા':'વધુ'} થશે.`:''}${+o.paid&&own()?` સપ્લાયરને ચૂકવેલા ${rs(o.paid)} પણ હિસાબમાંથી નીકળી જશે.`:''} એન્ટ્રી ડિલીટ નહીં થાય, "રદ કરેલું" તરીકે દેખાશે.`,'હા, રદ કરો',()=>{
@@ -783,6 +869,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)
 function onField(e){const t=e.target;
   if(t.dataset.f&&F){const k=t.dataset.f;F[k]=t.type==='checkbox'?t.checked:t.value;
     if(k==='disc')upTot();if(k==='phone'&&F._t==='order')fillCust(t.value);
+    if(k==='iid'&&F._t==='in'&&t.value==='__new'){F.iid='';inDraft={...F};delete inDraft._t;itemForm(null,true);return}
     if(k==='iid'&&F._t==='in'){const it=S.items[t.value];if(it&&own()){F.rate=it.cost;const r=document.querySelector('[data-f="rate"]');if(r)r.value=it.cost}}}
   else if(t.dataset.l&&F){const [i,k]=t.dataset.l.split(':'),l=F.lines[+i];if(!l)return;l[k]=t.value;
     if(k==='iid'){const it=S.items[t.value];l.rate=it?it.price:'';$('#flines').innerHTML=linesHtml()}upTot()}
@@ -791,7 +878,9 @@ function onField(e){const t=e.target;
   else if(t.dataset.c==='rday'){rday=t.value||today();render()}
   else if(t.dataset.c==='sfrom'){sFrom=t.value;render()}
   else if(t.dataset.c==='sto'){sTo=t.value;render()}}
-document.addEventListener('input',e=>{if(e.target.tagName!=='SELECT'&&e.target.type!=='file')onField(e)});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.ls!=null&&F&&F.lines){const l=F.lines[+t.dataset.ls];if(l){l.q=t.value;const b=document.getElementById('pk'+t.dataset.ls);if(b)b.innerHTML=pickHtml(t.dataset.ls,t.value)}return}
+  if(t.dataset.pr){const [id,k]=t.dataset.pr.split(':');(priceDraft[id]=priceDraft[id]||{})[k]=t.value;const c=$('#prc');if(c)c.textContent=Object.keys(priceDraft).length+' ડિઝાઇનમાં ફેરફાર';return}
+  if(t.tagName!=='SELECT'&&t.type!=='file')onField(e)});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.c==='restore'){if(t.files[0])restore(t.files[0]);t.value='';return}
   if(t.dataset.c==='itemImg'){const f=t.files[0];t.value='';if(!f||!F)return;shrinkImg(f,700,d=>{F.img=d;$('#imgP').innerHTML=`<img class="lp" src="${d}" alt="">`});return}
   if(t.dataset.c==='proofImg'){const f=t.files[0];t.value='';const o=S.orders[cur];if(!f||!o)return;
