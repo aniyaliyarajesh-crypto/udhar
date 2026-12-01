@@ -287,7 +287,8 @@ const stockH=()=>own()?`<div class="btns"><button class="b1" data-a="editItem">+
   <div class="chips"><button class="chip ${sview==='list'?'on':''}" data-a="sview" data-v="list">યાદી</button><button class="chip ${sview==='photo'?'on':''}" data-a="sview" data-v="photo">ફોટા (ગ્રાહકને બતાવવા)</button></div>`
   :`<div class="btns"><button class="b2" data-a="stockIn">+ માલ આવ્યો</button></div><div class="chips"><button class="chip ${sview==='list'?'on':''}" data-a="sview" data-v="list">યાદી</button><button class="chip ${sview==='photo'?'on':''}" data-a="sview" data-v="photo">ફોટા</button></div>`;
 let sview='list';
-const thumb=(i,c='th')=>i&&i.img&&/^data:image\//.test(i.img)?`<img class="${c}" src="${esc(i.img)}" alt="">`:'';
+const imgOk=v=>/^data:image\//.test(v||'')||/^designs\/[\w-]+\.(jpg|png)$/.test(v||'');
+const thumb=(i,c='th')=>i&&imgOk(i.img)?`<img class="${c}" src="${esc(i.img)}" alt="">`:'';
 function stockB(){const sm=stockMap(),L=items();
   if(sview==='photo'){const P=L.filter(i=>i.active!==false);
     return P.length?`<div class="gal">${P.map(i=>`<button class="gi" data-a="photo" data-v="${esc(i.id)}">${thumb(i,'gimg')||'<span class="gimg noimg">ફોટો નથી</span>'}<b>${esc(i.code)}</b><span>${esc(i.name)}</span><span>${rs(i.price)} · સ્ટોક ${sm[i.id]}</span></button>`).join('')}</div>`:empty('હજુ કોઈ ડિઝાઇન નથી.')}
@@ -624,7 +625,7 @@ const A={
   ledgerPdf:()=>{const x=ledgerData(ledgerKey);if(x.os.length)makeDoc(ledgerHtml(ledgerKey),`Khatu-${x.o0.name}-${today()}`,'pdf','ખાતું મોકલ્યું ✓')},
   sview:v=>{sview=v;$('#head').innerHTML=stockH();render()},
   photo:v=>photoSheet(v),
-  sharePhoto:async v=>{const i=S.items[v];if(!i||!i.img)return;const r=await giveFile(dataUrlBlob(i.img),`${i.code}.jpg`,'image/jpeg',`${i.code} ${i.name}\nભાવ: ${rs(i.price)} નંગ દીઠ\n${shop().name} MO. ${shop().phone}`);if(r==='saved')toast('ફોટો Download માં સેવ થયો')},
+  sharePhoto:async v=>{const i=S.items[v];if(!i||!imgOk(i.img))return;let bl;try{bl=/^data:/.test(i.img)?dataUrlBlob(i.img):await (await fetch(i.img)).blob()}catch(e){return toast('ફોટો ખૂલ્યો નહીં, નેટ તપાસો')}const r=await giveFile(bl,`${i.code}.jpg`,'image/jpeg',`${i.code} ${i.name}\nભાવ: ${rs(i.price)} નંગ દીઠ\n${shop().name} MO. ${shop().phone}`);if(r==='saved')toast('ફોટો Download માં સેવ થયો')},
   rmImg:()=>{F.img='';const e=$('#imgP');if(e)e.innerHTML='<span class="note">ફોટો નથી</span>'},
   rmode:v=>{rmode=v;if(v==='season'&&!sFrom){const y=today().slice(0,4);sFrom=(+today().slice(5,7)>=10?y:(+y-1))+'-10';sTo=today().slice(0,7)}$('#head').innerHTML=reportH();render()},
   dayShare:()=>{const t=dayText(rday||today());location.href='https://wa.me/?text='+encodeURIComponent(t)},
