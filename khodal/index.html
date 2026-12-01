@@ -227,8 +227,10 @@ const stat=(l,v,c='')=>`<div class="stat ${c}"><span>${l}</span><b>${v}</b></div
 const empty=t=>`<p class="empty">${t}</p>`;
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const liveIn=()=>Object.values(S.stockin).filter(s=>!s.x);
+const supKey=n=>String(n||'').trim().toLowerCase().replace(/\s+/g,' ');
 function stockMap(){const m={};for(const it of Object.values(S.items))m[it.id]=+it.open||0;
-  for(const s of Object.values(S.stockin))if(s.iid&&m[s.iid]!=null)m[s.iid]+=+s.qty||0;
+  for(const s of liveIn())if(s.iid&&m[s.iid]!=null)m[s.iid]+=+s.qty||0;
   for(const o of Object.values(S.orders))if(act(o))for(const l of o.lines||[])if(m[l.iid]!=null)m[l.iid]-=+l.qty||0;return m}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2800)}
 function setSync(t,c=''){const e=$('#sync');e.textContent=t;e.className='sync '+c}
@@ -283,22 +285,31 @@ function udharB(){const g={};
     return `<div class="urow"><button class="ub" data-a="ledger" data-v="${esc(x.phone||x.name)}"><b>${esc(x.name)}</b><span>${esc(x.phone||'ફોન નથી')} · ${x.n} બિલ</span><span class="${!x.lp&&-daysTo(x.old)>30||x.lp&&-daysTo(x.lp)>30?'bad':''}">${since}</span></button>
     <div class="ur"><b class="bad">${rs(x.due)}</b>${x.phone?`<a class="wa" href="${esc(wa(x.phone,msg))}" target="_blank" rel="noopener">WhatsApp યાદી</a>`:''}</div></div>`}).join('')}</div>
     <p class="note">નામ દબાવો એટલે તે ગ્રાહકનું આખું ખાતું દેખાશે.</p>`}
-const stockH=()=>own()?`<div class="btns"><button class="b1" data-a="editItem">+ નવી ડિઝાઇન</button><button class="b2" data-a="stockIn">+ માલ આવ્યો</button><button class="b2" data-a="supPay">સપ્લાયરને ચુકવણી</button></div>
-  <div class="chips"><button class="chip ${sview==='list'?'on':''}" data-a="sview" data-v="list">યાદી</button><button class="chip ${sview==='photo'?'on':''}" data-a="sview" data-v="photo">ફોટા (ગ્રાહકને બતાવવા)</button></div>`
-  :`<div class="btns"><button class="b2" data-a="stockIn">+ માલ આવ્યો</button></div><div class="chips"><button class="chip ${sview==='list'?'on':''}" data-a="sview" data-v="list">યાદી</button><button class="chip ${sview==='photo'?'on':''}" data-a="sview" data-v="photo">ફોટા</button></div>`;
+const stockH=()=>{const ch=[['list','યાદી'],['photo',own()?'ફોટા (ગ્રાહકને બતાવવા)':'ફોટા'],['in','આવેલો માલ']].concat(own()?[['sup','સપ્લાયર']]:[]);
+  return `<div class="btns">${own()?'<button class="b1" data-a="editItem">+ નવી ડિઝાઇન</button>':''}<button class="${own()?'b2':'b1'}" data-a="stockIn">+ માલ આવ્યો</button>${own()?'<button class="b2" data-a="supPay">સપ્લાયરને ચુકવણી</button>':''}</div>
+  <div class="chips">${ch.map(([v,l])=>`<button class="chip ${sview===v?'on':''}" data-a="sview" data-v="${v}">${l}</button>`).join('')}</div>`};
 let sview='list';
 const imgOk=v=>/^data:image\//.test(v||'')||/^designs\/[\w-]+\.(jpg|png)$/.test(v||'');
 const thumb=(i,c='th')=>i&&imgOk(i.img)?`<img class="${c}" src="${esc(i.img)}" alt="">`:'';
+const inRow=s=>{const it=S.items[s.iid],amt=(+s.qty>0?+s.qty:0)*(+s.rate||0);
+  return `<button class="row ${s.x?'dim':''}" data-a="inOpen" data-v="${esc(s.id)}"><span>${s.iid?`${esc(it?.code||'?')} ${esc(it?.name||'')}`:'ચુકવણી'}${s.x?' <small class="bad">રદ કરેલું</small>':''}<small>${fmtD(s.date)}${s.sup?' · '+esc(s.sup):''}${own()&&amt?' · માલ '+rs(amt):''}${own()&&+s.paid?' · ચૂકવ્યા '+rs(s.paid):''}</small></span>${s.iid?`<b class="${+s.qty<0?'bad':''}">${+s.qty>0?'+':''}${esc(s.qty)}</b>`:`<b>${rs(s.paid)}</b>`}</button>`};
+function supData(){const g={};for(const s of liveIn()){const k=supKey(s.sup)||'—';const x=g[k]||(g[k]={name:String(s.sup||'').trim()||'(સપ્લાયરનું નામ નથી)',bill:0,paid:0,n:0,last:''});
+  x.bill+=(+s.qty>0?+s.qty:0)*(+s.rate||0);x.paid+=+s.paid||0;x.n++;if(s.date>x.last)x.last=s.date}return g}
+function supB(){const g=supData(),L=Object.entries(g).sort((a,b)=>(b[1].bill-b[1].paid)-(a[1].bill-a[1].paid));
+  const tb=L.reduce((t,[,x])=>t+x.bill,0),tp=L.reduce((t,[,x])=>t+x.paid,0),td=L.reduce((t,[,x])=>t+Math.max(0,x.bill-x.paid),0),ta=L.reduce((t,[,x])=>t+Math.max(0,x.paid-x.bill),0);
+  return `<section class="stats">${stat('કુલ ખરીદી',rs(tb))}${stat('ચૂકવ્યા',rs(tp),'ok')}${stat('બાકી આપવાના',rs(td),td>0?'due':'ok')}</section>${ta?`<p class="note">સપ્લાયરને એડવાન્સ આપેલા: <b>${rs(ta)}</b></p>`:''}
+  <h2>સપ્લાયર પ્રમાણે</h2>${L.length?`<div class="list">${L.map(([k,x])=>`<button class="row" data-a="supOpen" data-v="${esc(k)}"><span><b>${esc(x.name)}</b><small>${x.n} એન્ટ્રી · ખરીદી ${rs(x.bill)} · ચૂકવ્યા ${rs(x.paid)}${x.last?' · છેલ્લે '+fmtD(x.last):''}</small></span><span class="qty ${x.bill-x.paid>0?'bad':'ok'}" style="font-size:18px">${rs(Math.abs(x.bill-x.paid))}<small> ${x.bill-x.paid<0?'એડવાન્સ':'બાકી'}</small></span></button>`).join('')}</div>`:empty('હજુ કોઈ સપ્લાયરની એન્ટ્રી નથી. "+ માલ આવ્યો" માં સપ્લાયરનું નામ લખશો એટલે અહીં દેખાશે.')}
+  <p class="note">સપ્લાયરનું નામ દબાવો એટલે તેની બધી ખરીદી અને ચુકવણી દેખાશે.</p>`}
 function stockB(){const sm=stockMap(),L=items();
+  if(sview==='sup'&&own())return supB();
+  if(sview==='in'){const A=Object.values(S.stockin).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id))).slice(0,200);
+    return `<h2>આવેલો માલ અને ચુકવણી</h2>${A.length?`<div class="list">${A.map(inRow).join('')}</div>`:empty('હજુ કોઈ એન્ટ્રી નથી.')}<p class="note">એન્ટ્રી દબાવો એટલે તેમાં ફેરફાર કે રદ કરી શકાશે.</p>`}
   if(sview==='photo'){const P=L.filter(i=>i.active!==false);
     return P.length?`<div class="gal">${P.map(i=>`<button class="gi" data-a="photo" data-v="${esc(i.id)}">${thumb(i,'gimg')||'<span class="gimg noimg">ફોટો નથી</span>'}<b>${esc(i.code)}</b><span>${esc(i.name)}</span><span>${rs(i.price)} · સ્ટોક ${sm[i.id]}</span></button>`).join('')}</div>`:empty('હજુ કોઈ ડિઝાઇન નથી.')}
-  const sp={};for(const s of Object.values(S.stockin)){const k=s.sup||'—';const x=sp[k]||(sp[k]={bill:0,paid:0});x.bill+=(+s.qty>0?+s.qty:0)*(+s.rate||0);x.paid+=+s.paid||0}
-  const SP=Object.entries(sp).filter(([,x])=>x.bill||x.paid).sort((a,b)=>(b[1].bill-b[1].paid)-(a[1].bill-a[1].paid));
-  const recent=Object.values(S.stockin).filter(s=>s.iid).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,8);
+  const recent=Object.values(S.stockin).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id))).slice(0,5);
   return `<h2>ડિઝાઇન અને સ્ટોક</h2>${L.length?`<div class="list">${L.map(i=>{const n=sm[i.id],low=n<=(+i.min||0);
     return `<button class="row ${i.active===false?'dim':''}" data-a="${own()?'editItem':'photo'}" data-v="${esc(i.id)}">${thumb(i)}<span style="flex:1"><b>${esc(i.code)}</b> ${esc(i.name)}<small>${esc(i.kind)} · વેચાણ ${rs(i.price)}${own()?' · પડતર '+rs(i.cost):''}${i.active===false?' · બંધ':''}</small></span><span class="qty ${low?'bad':''}">${n}<small> નંગ</small></span></button>`}).join('')}</div>`:empty(own()?'હજુ કોઈ ડિઝાઇન નથી. "+ નવી ડિઝાઇન" દબાવો.':'હજુ કોઈ ડિઝાઇન નથી.')}
-  ${recent.length?`<h2>હમણાં આવેલો માલ</h2><div class="list">${recent.map(s=>`<div class="row"><span>${esc(S.items[s.iid]?.code||'')} ${esc(S.items[s.iid]?.name||'')}<small>${fmtD(s.date)} · ${esc(s.sup||'')}</small></span><b class="${+s.qty<0?'bad':''}">${+s.qty>0?'+':''}${esc(s.qty)}</b></div>`).join('')}</div>`:''}
-  ${own()&&SP.length?`<h2>સપ્લાયરનો હિસાબ</h2><table class="stack"><thead><tr><th>સપ્લાયર</th><th class="n">માલ</th><th class="n">ચૂકવ્યા</th><th class="n">બાકી</th></tr></thead><tbody>${SP.map(([k,x])=>`<tr><td>${esc(k)}</td><td class="n">${rs(x.bill)}</td><td class="n">${rs(x.paid)}</td><td class="n ${x.bill-x.paid>0?'bad':''}">${rs(x.bill-x.paid)}</td></tr>`).join('')}</tbody></table>`:''}`}
+  ${recent.length?`<h2>હમણાંની એન્ટ્રી</h2><div class="list">${recent.map(inRow).join('')}</div><button class="b2 wide" data-a="sview" data-v="in">બધી એન્ટ્રી જુઓ</button>`:''}`}
 
 /* ---- reports: month / day book / season ---- */
 const reportH=()=>{const m=own()?[['month','મહિનો'],['day','રોજમેળ'],['season','સીઝન']]:[['day','રોજમેળ']];if(!own())rmode='day';
@@ -330,15 +341,15 @@ function monthB(){const os=orders().filter(o=>act(o)&&String(o.date||'').startsW
 function dayData(d){const os=orders().filter(o=>act(o)&&o.date===d);const sale=os.reduce((s,o)=>s+(+o.total||0),0);
   const m={};const pl=[];for(const o of orders())for(const p of livePays(o))if(p.d===d){m[p.mode]=(m[p.mode]||0)+(+p.amt||0);pl.push({o,p})}
   const ex=Object.values(S.expenses).filter(e=>!e.cancel&&e.date===d),exp=ex.reduce((s,e)=>s+(+e.amt||0),0);
-  const sup=Object.values(S.stockin).filter(s=>s.date===d&&+s.paid>0),supPaid=sup.reduce((s,x)=>s+(+x.paid||0),0);
-  const cashIn=m['રોકડા']||0,cash=cashIn-exp-supPaid;return {os,sale,m,pl,ex,exp,sup,supPaid,cashIn,cash}}
+  const sup=liveIn().filter(s=>s.date===d&&+s.paid>0),supPaid=sup.reduce((s,x)=>s+(+x.paid||0),0),supCash=sup.filter(x=>!x.pmode||x.pmode==='રોકડા').reduce((s,x)=>s+(+x.paid||0),0);
+  const cashIn=m['રોકડા']||0,cash=cashIn-exp-supCash;return {os,sale,m,pl,ex,exp,sup,supPaid,supCash,cashIn,cash}}
 function dayB(){const d=rday||today(),x=dayData(d),inc=Object.values(x.m).reduce((a,b)=>a+b,0);
-  return `<section class="big"><span>રોકડ ગલ્લામાં વધ્યા (${fmtD(d)})</span><b>${rs(x.cash)}</b><small>રોકડા આવ્યા ${rs(x.cashIn)} − ખર્ચ ${rs(x.exp)} − સપ્લાયરને ${rs(x.supPaid)}</small></section>
+  return `<section class="big"><span>રોકડ ગલ્લામાં વધ્યા (${fmtD(d)})</span><b>${rs(x.cash)}</b><small>રોકડા આવ્યા ${rs(x.cashIn)} − ખર્ચ ${rs(x.exp)} − સપ્લાયરને રોકડા ${rs(x.supCash)}</small></section>
   <section class="stats">${stat('વેચાણ',rs(x.sale))}${stat('કુલ જમા',rs(inc),'ok')}${stat('ખર્ચ + સપ્લાયર',rs(x.exp+x.supPaid),'due')}</section>
   <h2>જમા (${x.pl.length})</h2>${x.pl.length?`<div class="list">${x.pl.map(({o,p})=>`<button class="row" data-a="openOrder" data-v="${esc(o.id)}"><span>${esc(o.name)}<small>બિલ #${esc(o.no)} · ${esc(p.mode)}${p.by?' · '+esc(p.by):''}</small></span><b class="${+p.amt<0?'bad':'ok'}">${rs(p.amt)}</b></button>`).join('')}</div>`:empty('આજે કોઈ જમા નથી.')}
   <h3>રીત પ્રમાણે</h3>${MODES.concat(['પાછા આપ્યા']).filter(k=>x.m[k]).map(k=>`<div class="row" style="border:0;padding:4px 0;min-height:0"><span>${k}</span><b>${rs(x.m[k])}</b></div>`).join('')||empty('—')}
   <h2>નવા બિલ (${x.os.length})</h2>${x.os.length?x.os.map(card).join(''):empty('આજે કોઈ નવું બિલ નથી.')}
-  <h2>ખર્ચ</h2>${x.ex.length||x.sup.length?`<div class="list">${x.ex.map(e=>`<div class="row"><span>${esc(e.head)}<small>${esc(e.note||'')}</small></span><b>${rs(e.amt)}</b></div>`).join('')}${x.sup.map(s=>`<div class="row"><span>સપ્લાયર: ${esc(s.sup||'')}</span><b>${rs(s.paid)}</b></div>`).join('')}</div>`:empty('આજે કોઈ ખર્ચ નથી.')}
+  <h2>ખર્ચ</h2>${x.ex.length||x.sup.length?`<div class="list">${x.ex.map(e=>`<button class="row" data-a="expOpen" data-v="${esc(e.id)}"><span>${esc(e.head)}<small>${esc(e.note||'')}</small></span><b>${rs(e.amt)}</b></button>`).join('')}${x.sup.map(s=>`<button class="row" data-a="inOpen" data-v="${esc(s.id)}"><span>સપ્લાયર: ${esc(s.sup||'')}<small>${esc(s.pmode||'રોકડા')}</small></span><b>${rs(s.paid)}</b></button>`).join('')}</div>`:empty('આજે કોઈ ખર્ચ નથી.')}
   <div class="btns"><button class="b1" data-a="dayShare">WhatsApp પર હિસાબ મોકલો</button></div>`}
 function dayText(d){const x=dayData(d),s=shop();return `*${s.name} - રોજમેળ ${fmtD(d)}*\n\nવેચાણ: ${rs(x.sale)} (${x.os.length} બિલ)\n`+Object.entries(x.m).map(([k,v])=>`${k} જમા: ${rs(v)}`).join('\n')+`\nખર્ચ: ${rs(x.exp)}\nસપ્લાયરને આપ્યા: ${rs(x.supPaid)}\n\n*રોકડ ગલ્લામાં વધ્યા: ${rs(x.cash)}*`}
 function seasonB(){const f=sFrom||month,t=sTo||month;const inR=d=>{const m=String(d||'').slice(0,7);return m>=f&&m<=t};
@@ -392,11 +403,21 @@ function render(){$('#shopName').textContent=shop().name;
   const ok=gate==='ok';$('#tabs').hidden=!ok;$('#newBtn').hidden=!ok;
   if(!ok){$('#head').innerHTML='';$('#body').innerHTML=gateB();return}
   $('#body').innerHTML=TABS[tab][1]()}
-function go(t){tab=t;$('#head').innerHTML=gate==='ok'?TABS[t][0]():'';render();document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===t));window.scrollTo(0,0)}
+function go(t,fromPop){if(!fromPop&&gate==='ok'){if(t!=='home'){if(history.state&&history.state.tab)history.replaceState({tab:t},'');else history.pushState({tab:t},'')}else if(history.state&&history.state.tab){ignorePop=true;history.back()}}
+  tab=t;$('#head').innerHTML=gate==='ok'?TABS[t][0]():'';render();document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===t));window.scrollTo(0,0)}
 
 /* ---------- sheets ---------- */
-function openSheet(title,html){$('#sht').innerHTML=title;$('#shc').innerHTML=html;$('#sh').hidden=false;document.body.classList.add('lock');$('.shin').scrollTop=0}
-function closeSheet(){$('#sh').hidden=true;document.body.classList.remove('lock');F=null;cur=null}
+let ignorePop=false,lastBack=0;
+function openSheet(title,html){if($('#sh').hidden&&!(history.state&&history.state.sheet))history.pushState({sheet:1,tab:history.state&&history.state.tab},'');$('#sht').innerHTML=title;$('#shc').innerHTML=html;$('#sh').hidden=false;document.body.classList.add('lock');$('.shin').scrollTop=0}
+function closeSheet(fromPop){$('#sh').hidden=true;document.body.classList.remove('lock');F=null;cur=null;
+  if(fromPop!==true)setTimeout(()=>{if($('#sh').hidden&&history.state&&history.state.sheet){ignorePop=true;history.back()}},0)}
+/* phone back button: close the open form, then go back to Home, then ask once more before leaving */
+addEventListener('popstate',()=>{if(ignorePop){ignorePop=false;return}if(gate!=='ok')return;
+  if(!$('#sh').hidden){closeSheet(true);return}
+  if(tab!=='home'){go('home',true);return}
+  if(Date.now()-lastBack<2500){history.back();return}
+  lastBack=Date.now();history.pushState({root:1},'');toast('બંધ કરવા માટે ફરી પાછળ (back) દબાવો')});
+try{if(!(history.state&&history.state.root)){history.replaceState({base:1},'');history.pushState({root:1},'')}}catch(e){}
 function confirmSheet(msg,ok,fn,back){pending=fn;pendingBack=back||closeSheet;openSheet('ખાતરી કરો',`<p style="font-size:17px">${msg}</p><div class="btns"><button class="b1 danger" data-a="yes">${ok}</button><button class="b2" data-a="no">ના, પાછા જાઓ</button></div>`)}
 const fld=(l,k,t='text',x='')=>`<label class="f"><span>${l}</span><input type="${t}" data-f="${k}" value="${esc(F[k])}" ${x}></label>`;
 const sel=(l,k,opts)=>`<label class="f"><span>${l}</span><select data-f="${k}">${opts.map(([v,t])=>`<option value="${esc(v)}" ${String(F[k])===String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
@@ -552,18 +573,36 @@ function photoSheet(id){const i=S.items[id];if(!i)return;const sm=stockMap();
   openSheet(`${esc(i.code)} ${esc(i.name)}`,`${i.img?`<img src="${esc(i.img)}" alt="" style="width:100%;border-radius:12px;margin-top:12px;background:#fff">`:empty('આ ડિઝાઇનનો ફોટો નથી.')}
   <p style="font-size:18px"><b>${rs(i.price)}</b> નંગ દીઠ · ${esc(i.kind)} · સ્ટોક ${sm[i.id]}</p>
   <div class="btns">${i.img?'<button class="b1" data-a="sharePhoto" data-v="'+esc(i.id)+'">ગ્રાહકને ફોટો મોકલો</button>':''}${own()?`<button class="b2" data-a="editItem" data-v="${esc(i.id)}">બદલો</button>`:''}</div>`)}
-function inForm(){F={_t:'in',date:today(),iid:'',qty:'',rate:'',sup:'',paid:''};
-  const sups=[...new Set(Object.values(S.stockin).map(s=>s.sup).filter(Boolean))];
-  openSheet('માલ આવ્યો',`<div class="form">${sel('ડિઝાઇન *','iid',itemOpts())}<div class="two">${fld('નંગ * (ઘટ માટે − લખો)','qty','number','inputmode="numeric"')}${own()?fld('ભાવ ₹ (નંગ દીઠ)','rate','number','inputmode="decimal"'):''}</div>
-  ${fld('સપ્લાયર / પ્રેસ','sup','text','list="sups"')}<datalist id="sups">${sups.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
-  <div class="two">${own()?fld('હમણાં ચૂકવ્યા ₹','paid','number','inputmode="numeric"'):''}${fld('તારીખ','date','date')}</div><button class="b1 wide" data-a="saveIn">સેવ કરો</button></div>`)}
+const supNames=()=>{const m={};for(const s of liveIn())if(String(s.sup||'').trim())m[supKey(s.sup)]=String(s.sup).trim();return Object.values(m).sort()};
+const supList=()=>`<datalist id="sups">${supNames().map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`;
+function inForm(id,pre){const o=id?S.stockin[id]:null;
+  F=o?{...clone(o),_t:'in',pmode:o.pmode||'રોકડા'}:{_t:'in',date:today(),iid:'',qty:'',rate:'',sup:pre||'',paid:'',pmode:'રોકડા'};
+  openSheet(o?'માલ આવ્યો: ફેરફાર':'માલ આવ્યો',`<div class="form">${sel('ડિઝાઇન *','iid',itemOpts(F.iid))}<div class="two">${fld('નંગ * (ઘટ માટે − લખો)','qty','number','inputmode="numeric"')}${own()?fld('ભાવ ₹ (નંગ દીઠ)','rate','number','inputmode="decimal"'):''}</div>
+  ${fld('સપ્લાયર / પ્રેસ','sup','text','list="sups" autocomplete="off"')}${supList()}
+  ${own()?`<div class="two">${fld('હમણાં ચૂકવ્યા ₹','paid','number','inputmode="numeric"')}${sel('કઈ રીતે','pmode',MODES.map(m=>[m,m]))}</div>`:''}${fld('તારીખ','date','date')}
+  ${own()&&!o?'<p class="note">ભાવ × નંગ = સપ્લાયરને આપવાના. અત્યારે કંઈ ન આપ્યું હોય તો "હમણાં ચૂકવ્યા" ખાલી રાખો.</p>':''}
+  <button class="b1 wide" data-a="saveIn">સેવ કરો</button></div>`)}
+function inSheet(id){const s0=S.stockin[id];if(!s0)return;const it=S.items[s0.iid],amt=(+s0.qty>0?+s0.qty:0)*(+s0.rate||0);
+  openSheet(s0.iid?'આવેલો માલ':'સપ્લાયરને ચુકવણી',`<div class="cust">${s0.iid?`<b>${esc(it?.code||'?')} ${esc(it?.name||'')}</b>`:`<b>${rs(s0.paid)}</b>`}<span>${fmtD(s0.date)}${s0.sup?' · '+esc(s0.sup):''}${s0.by?' · નોંધનાર: '+esc(s0.by):''}</span></div>
+  ${s0.x?`<p class="pill x big">આ એન્ટ્રી રદ કરેલી છે${s0.xBy?' ('+esc(s0.xBy)+')':''}</p>`:''}
+  <div class="sum">${s0.iid?`<div><span>નંગ</span><b>${esc(s0.qty)}</b></div>`:''}${own()&&s0.iid?`<div><span>ભાવ</span><b>${rs(s0.rate)}</b></div><div><span>માલની રકમ</span><b>${rs(amt)}</b></div>`:''}${own()&&+s0.paid?`<div><span>ચૂકવ્યા (${esc(s0.pmode||'રોકડા')})</span><b class="ok">${rs(s0.paid)}</b></div>`:''}</div>
+  ${s0.edited?`<p class="note">છેલ્લો ફેરફાર: ${esc(s0.editBy||'')} ${fmtD(String(s0.edited).slice(0,10))}</p>`:''}
+  ${s0.x?'':`<div class="btns"><button class="b1" data-a="inEdit" data-v="${esc(s0.id)}">ફેરફાર કરો</button><button class="b2 danger" data-a="inX" data-v="${esc(s0.id)}">રદ કરો</button></div>`}`)}
+function supSheet(k){const x=supData()[k];if(!x)return toast('આ સપ્લાયરની કોઈ એન્ટ્રી નથી');supCur=k;
+  const E=Object.values(S.stockin).filter(s=>(supKey(s.sup)||'—')===k).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id)));
+  openSheet('સપ્લાયરનું ખાતું',`<div class="cust"><b>${esc(x.name)}</b><span>${x.n} એન્ટ્રી</span></div>
+  <section class="stats">${stat('કુલ ખરીદી',rs(x.bill))}${stat('ચૂકવ્યા',rs(x.paid),'ok')}${x.bill-x.paid<0?stat('એડવાન્સ આપ્યા',rs(x.paid-x.bill),'ok'):stat('બાકી',rs(x.bill-x.paid),x.bill-x.paid>0?'due':'ok')}</section>
+  <div class="btns"><button class="b1" data-a="supPayTo">ચુકવણી કરો</button><button class="b2" data-a="supInTo">+ માલ આવ્યો</button><button class="b2" data-a="supRename">નામ બદલો</button></div>
+  <h3>બધી એન્ટ્રી</h3><div class="list">${E.map(inRow).join('')}</div>`)}
+let supCur='';
 /* shrink a photo to a small JPEG data URL (fits in the database) */
 function shrinkImg(f,max,cb){const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);cb(c.toDataURL('image/jpeg',0.8))};im.onerror=()=>{URL.revokeObjectURL(u);toast('ફોટો ખૂલ્યો નહીં')};im.src=u}
 const dataUrlBlob=d=>{const [h,b]=d.split(',');const m=h.match(/:(.*?);/)[1];const u=b64d(b);return new Blob([u],{type:m})};
-function spForm(){F={_t:'sp',date:today(),sup:'',paid:''};const sups=[...new Set(Object.values(S.stockin).map(s=>s.sup).filter(Boolean))];
-  openSheet('સપ્લાયરને ચુકવણી',`<div class="form">${fld('સપ્લાયર *','sup','text','list="sups"')}<datalist id="sups">${sups.map(s=>`<option value="${esc(s)}">`).join('')}</datalist><div class="two">${fld('રકમ ₹ *','paid','number','inputmode="numeric"')}${fld('તારીખ','date','date')}</div><button class="b1 wide" data-a="saveSp">સેવ કરો</button></div>`)}
-function exForm(){F={_t:'ex',date:today(),head:HEADS[0],amt:'',note:''};
-  openSheet('ખર્ચ ઉમેરો',`<div class="form">${sel('ખર્ચનો પ્રકાર','head',HEADS.map(h=>[h,h]))}<div class="two">${fld('રકમ ₹ *','amt','number','inputmode="numeric"')}${fld('તારીખ','date','date')}</div>${fld('નોંધ','note')}<button class="b1 wide" data-a="saveEx">સેવ કરો</button></div>`)}
+function spForm(id,pre){const o=id?S.stockin[id]:null;F=o?{...clone(o),_t:'sp',pmode:o.pmode||'રોકડા'}:{_t:'sp',date:today(),sup:pre||'',paid:'',pmode:'રોકડા'};
+  const bal=pre?supData()[supKey(pre)]:null;
+  openSheet(o?'ચુકવણી: ફેરફાર':'સપ્લાયરને ચુકવણી',`<div class="form">${fld('સપ્લાયર *','sup','text','list="sups" autocomplete="off"')}${supList()}${bal?`<p class="note">હાલ બાકી: <b>${rs(bal.bill-bal.paid)}</b></p>`:''}<div class="two">${fld('રકમ ₹ *','paid','number','inputmode="numeric"')}${sel('કઈ રીતે','pmode',MODES.map(m=>[m,m]))}</div>${fld('તારીખ','date','date')}<button class="b1 wide" data-a="saveSp">સેવ કરો</button></div>`)}
+function exForm(id){const o=id?S.expenses[id]:null;F=o?{...clone(o),_t:'ex'}:{_t:'ex',date:today(),head:HEADS[0],amt:'',note:''};
+  openSheet(o?'ખર્ચ: ફેરફાર':'ખર્ચ ઉમેરો',`<div class="form">${sel('ખર્ચનો પ્રકાર','head',HEADS.map(h=>[h,h]))}<div class="two">${fld('રકમ ₹ *','amt','number','inputmode="numeric"')}${fld('તારીખ','date','date')}</div>${fld('નોંધ','note')}<button class="b1 wide" data-a="saveEx">સેવ કરો</button></div>`)}
 
 /* ---------- backup ---------- */
 function bkObj(){const o={app:'kankotri',v:1,at:new Date().toISOString()};for(const c of COLS){o[c]={...S[c]};}delete o.meta.pubinfo;delete o.meta.snap;return o}
@@ -663,13 +702,35 @@ const A={
     if(Object.values(S.items).some(i=>i.id!==F.id&&String(i.code).toLowerCase()===code.toLowerCase()))return toast('આ કોડ બીજી ડિઝાઇનમાં છે');
     const o={id:F.id||uid(),code,name,kind:F.kind,cost:+F.cost||0,price:+F.price||0,open:+F.open||0,min:+F.min||0,active:F.active!==false,img:F.img||''};
     closeSheet();put('items',o);toast('ડિઝાઇન સેવ થઈ')},
-  stockIn:inForm,
-  saveIn:()=>{if(!F.iid||!(+F.qty))return toast('ડિઝાઇન અને નંગ લખો');const o={id:uid(),date:F.date||today(),iid:F.iid,qty:+F.qty,rate:own()?+F.rate||0:+(S.items[F.iid]?.cost||0),sup:String(F.sup||'').trim(),paid:own()?+F.paid||0:0,by:stamp()};closeSheet();put('stockin',o);toast('સ્ટોક ઉમેરાયો')},
+  stockIn:()=>inForm(),
+  inOpen:v=>inSheet(v),
+  inEdit:v=>{const o=S.stockin[v];if(!o)return;o.iid?inForm(v):(own()?spForm(v):toast('આ ફક્ત માલિક કરી શકે'))},
+  inX:v=>{const o=S.stockin[v];if(!o)return;confirmSheet(`${fmtD(o.date)} ની આ એન્ટ્રી રદ કરવી છે?${o.iid?` સ્ટોકમાંથી ${esc(o.qty)} નંગ ${+o.qty>0?'ઓછા':'વધુ'} થશે.`:''}${+o.paid&&own()?` સપ્લાયરને ચૂકવેલા ${rs(o.paid)} પણ હિસાબમાંથી નીકળી જશે.`:''} એન્ટ્રી ડિલીટ નહીં થાય, "રદ કરેલું" તરીકે દેખાશે.`,'હા, રદ કરો',()=>{
+    const x=clone(S.stockin[v]);x.x=true;x.xBy=stamp();x.xAt=Date.now();put('stockin',x);toast('એન્ટ્રી રદ થઈ');inSheet(v)},()=>inSheet(v))},
+  saveIn:()=>{if(!F.iid||!(+F.qty))return toast('ડિઝાઇન અને નંગ લખો');if(own()&&+F.paid<0)return toast('ચૂકવેલી રકમ સાચી લખો');
+    const old=F.id?S.stockin[F.id]:null;
+    const o={...(old||{}),id:F.id||uid(),date:F.date||today(),iid:F.iid,qty:+F.qty,rate:own()?+F.rate||0:(old?+old.rate||0:+(S.items[F.iid]?.cost||0)),sup:String(F.sup||'').trim(),paid:own()?+F.paid||0:(old?+old.paid||0:0),pmode:own()?F.pmode||'રોકડા':(old?.pmode||'રોકડા')};
+    if(old){o.edited=new Date().toISOString();o.editBy=stamp()}else o.by=stamp();
+    const back=supCur&&tab==='stock'&&sview==='sup'?supCur:'';closeSheet();put('stockin',o);toast(old?'ફેરફાર સેવ થયો':'સ્ટોક ઉમેરાયો');if(back)supSheet(back)},
   supPay:()=>{if(ownerOnly())return;spForm()},
-  saveSp:()=>{const sup=String(F.sup||'').trim();if(!sup||!(+F.paid>0))return toast('સપ્લાયર અને રકમ લખો');const o={id:uid(),date:F.date||today(),iid:'',qty:0,rate:0,sup,paid:+F.paid,by:stamp()};closeSheet();put('stockin',o);toast('ચુકવણી નોંધાઈ')},
-  expAdd:exForm,
-  saveEx:()=>{if(!(+F.amt>0))return toast('રકમ લખો');const o={id:uid(),date:F.date||today(),head:F.head,amt:+F.amt,note:String(F.note||'').trim(),cancel:false,by:stamp()};closeSheet();put('expenses',o);toast('ખર્ચ નોંધાયો')},
-  expOpen:v=>{const e=S.expenses[v];if(!e||e.cancel)return;confirmSheet(`${esc(e.head)} ${rs(e.amt)} (${fmtD(e.date)}) નો ખર્ચ રદ કરવો છે?`,'હા, રદ કરો',()=>{closeSheet();const x=clone(e);x.cancel=true;x.cancelBy=stamp();put('expenses',x)})},
+  supOpen:v=>supSheet(v),
+  supPayTo:()=>{const x=supData()[supCur];if(x)spForm(null,x.name)},
+  supInTo:()=>{const x=supData()[supCur];if(x)inForm(null,x.name)},
+  supRename:()=>{const x=supData()[supCur];if(!x)return;F={_t:'ren',name:x.name};openSheet('સપ્લાયરનું નામ બદલો',`<div class="form">${fld('નવું નામ','name')}<p class="note">આ સપ્લાયરની બધી ${x.n} એન્ટ્રીમાં નામ બદલાઈ જશે. બે નામ એક જ સપ્લાયરના હોય તો બીજાનું નામ લખો, બંને ભેગા થઈ જશે.</p><button class="b1 wide" data-a="supRenameSave">સેવ કરો</button></div>`)},
+  supRenameSave:()=>{const nm=String(F.name||'').trim();if(!nm)return toast('નામ લખો');const k=supCur;
+    for(const s0 of Object.values(S.stockin))if((supKey(s0.sup)||'—')===k&&s0.sup!==nm){const x=clone(s0);x.sup=nm;x.edited=new Date().toISOString();x.editBy=stamp();S.stockin[x.id]=x;write('stockin',x).catch(()=>toast('સેવ ન થયું, નેટ તપાસો'))}
+    closeSheet();render();toast('નામ બદલાયું');supSheet(supKey(nm))},
+  saveSp:()=>{const sup=String(F.sup||'').trim();if(!sup||!(+F.paid>0))return toast('સપ્લાયર અને રકમ લખો');const old=F.id?S.stockin[F.id]:null;
+    const o={...(old||{}),id:F.id||uid(),date:F.date||today(),iid:'',qty:0,rate:0,sup,paid:+F.paid,pmode:F.pmode||'રોકડા'};if(old){o.edited=new Date().toISOString();o.editBy=stamp()}else o.by=stamp();
+    const back=tab==='stock'&&sview==='sup'?supKey(sup):'';closeSheet();put('stockin',o);toast(old?'ફેરફાર સેવ થયો':'ચુકવણી નોંધાઈ');if(back)supSheet(back)},
+  expAdd:()=>exForm(),
+  saveEx:()=>{if(!(+F.amt>0))return toast('રકમ લખો');const old=F.id?S.expenses[F.id]:null;
+    const o={...(old||{}),id:F.id||uid(),date:F.date||today(),head:F.head,amt:+F.amt,note:String(F.note||'').trim(),cancel:false};if(old){o.edited=new Date().toISOString();o.editBy=stamp()}else o.by=stamp();
+    closeSheet();put('expenses',o);toast(old?'ફેરફાર સેવ થયો':'ખર્ચ નોંધાયો')},
+  expOpen:v=>{const e=S.expenses[v];if(!e)return;openSheet('ખર્ચ',`<div class="cust"><b>${esc(e.head)} · ${rs(e.amt)}</b><span>${fmtD(e.date)}${e.note?' · '+esc(e.note):''}${e.by?' · '+esc(e.by):''}</span></div>
+    ${e.cancel?'<p class="pill x big">આ ખર્ચ રદ કરેલો છે</p>':`<div class="btns"><button class="b1" data-a="expEdit" data-v="${esc(e.id)}">ફેરફાર કરો</button><button class="b2 danger" data-a="expX" data-v="${esc(e.id)}">રદ કરો</button></div>`}`)},
+  expEdit:v=>exForm(v),
+  expX:v=>{const e=S.expenses[v];if(!e)return;confirmSheet(`${esc(e.head)} ${rs(e.amt)} (${fmtD(e.date)}) નો ખર્ચ રદ કરવો છે?`,'હા, રદ કરો',()=>{closeSheet();const x=clone(e);x.cancel=true;x.cancelBy=stamp();put('expenses',x);toast('ખર્ચ રદ થયો')},()=>A.expOpen(v))},
   shopEdit:()=>{if(ownerOnly())return;F={_t:'shop',...clone(shop())};openSheet('દુકાનની માહિતી (બિલમાં છપાશે)',`<div class="form">${fld('દુકાનનું નામ','name')}${fld('માલિકનું નામ','owner')}${fld('મોબાઇલ નંબર','phone','tel','inputmode="numeric"')}
     ${fld('સરનામું','addr')}${fld('ઇમેઇલ (હોય તો)','email','email')}${fld('UPI ID (QR માટે, દા.ત. 7383047430@ybl)','upi')}
     <label class="f"><span>શરતો (એક લાઇનમાં એક)</span><textarea data-f="terms" rows="4">${esc(F.terms)}</textarea></label>
