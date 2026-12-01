@@ -237,7 +237,7 @@ body{min-height:100dvh}#app{min-height:100dvh}
       <a id="wa" class="ab wa" href="#" target="_blank" rel="noopener"><small>WhatsApp</small>યાદ કરાવો</a>
       <a id="waS" class="ab wa" href="#" target="_blank" rel="noopener"><small>WhatsApp</small>આખો હિસાબ</a>
       <button id="qrB" class="ab qr"><small>UPI</small>QR કોડ</button>
-      <button id="pdfB" class="ab pdf"><small>PDF / પ્રિન્ટ</small>હિસાબ પત્રક</button>
+      <button id="pdfB" class="ab pdf"><small>PDF બિલ</small>WhatsApp માં</button>
     </div>
     <button class="lnk" id="archB" hidden>જૂનો હિસાબ જુઓ (વર્ષ બંધ પહેલાંનો)</button>
     <div class="ent" id="ents"></div>
@@ -2187,7 +2187,94 @@ function printStatement(c){const es=(c.entries||[]).slice().sort((a,b)=>a.d-b.d)
   <div class="pt"><div><div>કુલ બાકી</div><b>${rs(Math.max(0,b))}</b>${b<0?`<div>એડવાન્સ જમા: ${rs(-b)}</div>`:''}</div>${qr?`<div class="pq">${qr}<div>UPI: ${esc(settings.upi)}</div></div>`:''}</div>`;
   document.body.classList.add('printing');const done=()=>{document.body.classList.remove('printing');removeEventListener('afterprint',done)};addEventListener('afterprint',done);
   setTimeout(()=>{try{window.print()}catch(e){done();flash('પ્રિન્ટ ન થયું')}},200)}
-$('#pdfB').addEventListener('click',()=>{const c=customers.find(v=>v.id===cur);if(c)printStatement(c)});
+/* ---------- PDF બિલ — સીધું WhatsApp માં ---------- */
+/* પત્રક canvas પર દોરીને (ગુજરાતી અક્ષર બરાબર આવે) તેમાંથી PDF ફાઇલ બને છે, પછી ફોનનું share ખૂલે છે — ત્યાં WhatsApp પસંદ કરો. */
+async function billCanvases(c){
+  try{if(document.fonts){await document.fonts.load('600 30px "Hind Vadodara"');await document.fonts.load('700 30px "Hind Vadodara"');await document.fonts.ready}}catch(e){}
+  const W=1240,H=1754,M=70,F='"Hind Vadodara","Noto Sans Gujarati",sans-serif',RED='#8e1b1f',GRN='#1d6b3a';
+  const es=(c.entries||[]).slice().sort((a,b)=>a.d-b.d);let run=0;
+  const rows=es.map(e=>{run+=e.t==='u'?+e.a:-e.a;return {d:new Date(e.d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}),n:String(e.cf?e.n:(e.n||(e.t==='u'?'ઉધાર':'જમા'))),u:e.t==='u'?rs(e.a):'',j:e.t==='j'?rs(e.a):'',r:rs(run)}});
+  const b=bal(c);let q=null;
+  if(settings&&settings.upi&&b>0){try{q=new QRLIB.QRCode(-1,QRLIB.ECL.M);q.addData(upiURL(b,c.name+' ઉધાર'));q.make()}catch(e){q=null}}
+  const RH=50,COL=[M,M+230,M+700,M+850,M+1000,W-M];  // તારીખ | વિગત | ઉધાર | જમા | બાકી
+  const pages=[];let cv,x,y,pn=0;
+  const fit=(t,max)=>{if(x.measureText(t).width<=max)return t;while(t.length&&x.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'};
+  const head=()=>{x.fillStyle='#000';x.font='600 22px '+F;x.textBaseline='middle';
+    x.fillStyle='#f2ece6';x.fillRect(M,y,W-2*M,RH);x.fillStyle='#000';
+    [['તારીખ',0,'l'],['વિગત',1,'l'],['ઉધાર',2,'r'],['જમા',3,'r'],['બાકી',4,'r']].forEach(([t,i,a])=>{x.textAlign=a==='r'?'right':'left';x.fillText(t,a==='r'?COL[i+1]-10:COL[i]+10,y+RH/2)});
+    y+=RH};
+  const newPage=()=>{cv=document.createElement('canvas');cv.width=W;cv.height=H;x=cv.getContext('2d');pages.push(cv);pn++;
+    x.fillStyle='#fff';x.fillRect(0,0,W,H);y=M;
+    if(pn===1){x.fillStyle=RED;x.font='700 46px '+F;x.textBaseline='alphabetic';x.textAlign='left';x.fillText(fit(shop(),W-2*M-330),M,y+46);
+      x.fillStyle='#333';x.font='500 26px '+F;x.fillText('ઉધાર ખાતાનું પત્રક',M,y+86);
+      x.textAlign='right';x.fillText('તારીખ: '+dstr(Date.now()),W-M,y+86);
+      y+=104;x.fillStyle=RED;x.fillRect(M,y,W-2*M,5);y+=40;
+      x.textAlign='left';x.fillStyle='#000';x.font='600 30px '+F;
+      x.fillText(fit('ગ્રાહક: '+c.name+(ph10(c.phone)?'  ·  '+ph10(c.phone):''),W-2*M),M,y);y+=30}
+    else{x.fillStyle='#555';x.font='500 22px '+F;x.textAlign='left';x.textBaseline='alphabetic';x.fillText(fit(shop()+' — '+c.name+' (આગળ ચાલુ)',W-2*M),M,y+20);y+=40}
+    head()};
+  newPage();
+  if(!rows.length){x.font='500 24px '+F;x.textAlign='left';x.fillStyle='#555';x.fillText('કોઈ એન્ટ્રી નથી',M+10,y+RH/2);y+=RH}
+  rows.forEach((r,i)=>{if(y+RH>H-M-40)newPage();
+    if(i%2){x.fillStyle='#faf8f5';x.fillRect(M,y,W-2*M,RH)}
+    x.fillStyle='#ddd';x.fillRect(M,y+RH-1,W-2*M,1);
+    x.font='400 23px '+F;x.textBaseline='middle';x.fillStyle='#000';x.textAlign='left';
+    x.fillText(r.d,COL[0]+10,y+RH/2);x.fillText(fit(r.n,COL[2]-COL[1]-20),COL[1]+10,y+RH/2);
+    x.textAlign='right';x.fillStyle=RED;x.fillText(r.u,COL[3]-10,y+RH/2);x.fillStyle=GRN;x.fillText(r.j,COL[4]-10,y+RH/2);
+    x.fillStyle='#000';x.font='600 23px '+F;x.fillText(r.r,COL[5]-10,y+RH/2);y+=RH});
+  const QS=q?300:0,need=Math.max(150,QS+100);
+  if(y+need>H-M)newPage();
+  y+=24;x.fillStyle='#000';x.fillRect(M,y,W-2*M,3);y+=30;
+  x.textAlign='left';x.textBaseline='alphabetic';x.font='500 28px '+F;x.fillStyle='#333';x.fillText('કુલ બાકી',M,y+28);
+  x.font='700 56px '+F;x.fillStyle=b>0?RED:GRN;x.fillText(rs(Math.max(0,b)),M,y+92);
+  if(b<0){x.font='500 26px '+F;x.fillStyle=GRN;x.fillText('એડવાન્સ જમા: '+rs(-b),M,y+132)}
+  if(q){const n=q.getModuleCount(),s=Math.floor(QS/(n+8)),sz=s*(n+8),qx=W-M-sz,qy=y;
+    x.fillStyle='#fff';x.fillRect(qx,qy,sz,sz);x.fillStyle='#000';
+    for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(qx+(k+4)*s,qy+(r+4)*s,s,s);
+    x.font='500 22px '+F;x.textAlign='right';x.fillStyle='#000';x.fillText('સ્કેન કરીને ચૂકવો',W-M,qy+sz+28);x.fillText(fit('UPI: '+settings.upi,W-2*M-420),W-M,qy+sz+58)}
+  pages.forEach((p,i)=>{const g=p.getContext('2d');g.font='400 18px '+F;g.fillStyle='#888';g.textAlign='center';g.textBaseline='alphabetic';g.fillText('પાનું '+(i+1)+' / '+pages.length,W/2,H-30)});
+  return pages}
+/* canvas → JPEG → નાની PDF ફાઇલ (A4), કોઈ લાઇબ્રેરી વગર */
+function canvasesToPdf(pages){
+  const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const push=d=>{const u=typeof d==='string'?enc.encode(d):d;parts.push(u);len+=u.length};
+  const obj=(n,body,stream)=>{offs[n]=len;push(n+' 0 obj\n'+body);if(stream){push('\nstream\n');push(stream);push('\nendstream')}push('\nendobj\n')};
+  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const PW=595.28,PH=841.89,N=pages.length,kids=[];
+  for(let i=0;i<N;i++)kids.push((3+i*3)+' 0 R');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+N+' >>');
+  pages.forEach((p,i)=>{const pg=3+i*3,ct=pg+1,im=pg+2;
+    const b64=p.toDataURL('image/jpeg',0.85).split(',')[1],bin=atob(b64),jpg=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)jpg[k]=bin.charCodeAt(k);
+    const cs=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
+    obj(pg,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`);
+    obj(ct,'<< /Length '+cs.length+' >>',enc.encode(cs));
+    obj(im,`<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`,jpg)});
+  const total=3+N*3,xref=len;let xr='xref\n0 '+total+'\n0000000000 65535 f \n';
+  for(let i=1;i<total;i++)xr+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  push(xr+'trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF');
+  return new Blob(parts,{type:'application/pdf'})}
+function billText(c){const b=bal(c);return `નમસ્તે ${c.name},\n${shop()} નું આપનું ઉધાર પત્રક (PDF) મોકલ્યું છે.\n${b>0?'કુલ બાકી: '+rs(b):'આપનો હિસાબ પૂરો છે. આભાર 🙏'}`}
+let pdfBusy=false;
+async function sendBillPdf(c){if(pdfBusy)return;pdfBusy=true;const btn=$('#pdfB'),old=btn.innerHTML;
+  btn.innerHTML='<small>PDF</small>બને છે…';btn.disabled=true;
+  try{const f=new File([canvasesToPdf(await billCanvases(c))],`${(c.name||'grahak').replace(/[\\/:*?"<>|]+/g,' ').trim()}-ઉધાર-${stamp()}.pdf`,{type:'application/pdf'});
+    const share=()=>navigator.share({files:[f],title:shop()+' — '+c.name,text:billText(c)});
+    const canShare=navigator.canShare&&navigator.canShare({files:[f]});
+    if(canShare){
+      try{await share()}catch(e){if(e&&e.name==='AbortError')return;
+        // ફાઇલ બનવામાં વાર લાગી હોય તો ફોન ફરી ટચ માંગે છે — એક બટન બતાવો
+        open(`<h3>PDF તૈયાર છે ✓</h3><p class="hint">${esc(c.name)} નું પત્રક WhatsApp માં મોકલવા નીચેનું બટન દબાવો.</p>
+          <button class="btn bJ" id="ok">WhatsApp પર મોકલો</button><button class="btn ghost" id="cancel">બંધ કરો</button>`,()=>{share().then(close).catch(er=>{if(!er||er.name!=='AbortError')flash('મોકલી ન શકાયું')})})}
+    }else{ // કમ્પ્યુટર/જૂના ફોન: PDF ડાઉનલોડ + WhatsApp ચેટ ખોલો
+      const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+      open(`<h3>PDF ડાઉનલોડ થઈ ✓</h3><p class="hint">આ ફોન/બ્રાઉઝર સીધું ફાઇલ મોકલવા દેતું નથી. WhatsApp ખોલીને ડાઉનલોડ થયેલી PDF જોડી દો.</p>
+        <a class="btn bJ" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${esc(waLink(c.phone,billText(c)))}" target="_blank" rel="noopener">WhatsApp ખોલો</a>
+        <button class="btn ghost" id="prB">પ્રિન્ટ કરવું છે</button><button class="btn ghost" id="cancel">બંધ કરો</button>`);
+      $('#prB').addEventListener('click',()=>{close();printStatement(c)})}
+  }catch(e){console.log(e);flash('PDF ન બની — ફરી દબાવો')}
+  finally{pdfBusy=false;btn.innerHTML=old;btn.disabled=false}}
+$('#pdfB').addEventListener('click',()=>{const c=customers.find(v=>v.id===cur);if(c)sendBillPdf(c)});
 
 /* ---------- backup / restore ---------- */
 const dstr=ms=>new Date(ms).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
@@ -2256,7 +2343,7 @@ async function openAutoList(){if(needNet())return;open('<h3>ઓટો બેક�
   shc.querySelectorAll('[data-ab]').forEach(x=>x.addEventListener('click',async()=>{const b=l.find(y=>y.id===x.dataset.ab);let d;
     try{d=JSON.parse(await store.readBackup(b))}catch(e){return flash('બેકઅપ વાંચી ન શકાયું')}restoreData(d)}));
   $('#bkNow').addEventListener('click',async()=>{if(needNet())return;try{await store.saveBackup(backupJson(),{n:customers.length});setMeta({lastAuto:Date.now()});flash('બેકઅપ લેવાયું ✓');openAutoList()}catch(e){flash('બેકઅપ ન થયું')}})}
-let abDone=false,ownerCleanDone=false;
+var abDone=false,ownerCleanDone=false;
 function autoBackup(){if(lockMode!=='open')return;
   if(isOwnerV&&!ownerCleanDone&&store.kind==='fb'){ownerCleanDone=true;setTimeout(()=>{store.cleanLog();store.listBackups().then(l=>{l.slice(14).forEach(b=>store.delBackup(b).catch(()=>{}))}).catch(()=>{})},15000)}
   if(abDone||!customers.length)return;if(Date.now()-(+meta.lastAuto||0)<20*3600e3)return;abDone=true;
