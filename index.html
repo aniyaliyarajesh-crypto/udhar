@@ -1563,7 +1563,7 @@ const mName=ms=>{const d=new Date(ms);try{return d.toLocaleDateString('gu-IN',{m
 const ph10=p=>String(p||'').replace(/\D/g,'').slice(-10);
 const DEF_SHOP='મારી દુકાન';
 const DEF_TPL='નમસ્તે {નામ},\n{દુકાન} માં આપના ખાતે {રકમ} ઉધાર બાકી છે.\nઅનુકૂળતાએ ચૂકવી આપશો.\nઆભાર 🙏';
-const ITEMS=['ખાંડ','તેલ','ચોખા','ઘઉંનો લોટ','બાજરીનો લોટ','તુવેર દાળ','મગ દાળ','ચણા દાળ','ચણા','મગ','ચા','કોફી','દૂધ','દહીં','ઘી','ગોળ','મીઠું','મરચું','હળદર','ધાણાજીરું','જીરું','રાઈ','પૌંઆ','સોજી','બેસન','પાપડ','બિસ્કિટ','નમકીન','બ્રેડ','ઈંડા','મેગી','સાબુ','ડિટર્જન્ટ','વાસણનો સાબુ','શેમ્પૂ','ટૂથપેસ્ટ','માચિસ','અગરબત્તી','માથાનું તેલ','ઠંડું પીણું'];
+const ITEMS=['માવો','સિગરેટ','સોડા','સિગનેચર','વિમલ','પડીકા'];
 let customers=[],settings=null,loaded=false,cur=null,store=null,mOff=0,lockMode=null,unlocked=false;
 try{unlocked=sessionStorage.getItem('udhar-open')==='1'}catch(e){}
 const shop=()=>(settings&&settings.shop)||DEF_SHOP;
@@ -2484,7 +2484,7 @@ function autoBackup(){if(lockMode!=='open')return;
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- new version banner ---------- */
-const APP_VERSION='2026.12.01b';
+const APP_VERSION='2026.12.01c';
 let updShown=false,lastChk=0;
 async function checkUpdate(){if(location.protocol!=='https:'||updShown||Date.now()-lastChk<5*60e3)return;lastChk=Date.now();
   try{const t=await fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'');const m=t.match(/APP_VERSION='([^']+)'/);
