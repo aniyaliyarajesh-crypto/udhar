@@ -186,6 +186,37 @@ body{min-height:100dvh}#app{min-height:100dvh}
 .lnk{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:15px;padding:10px}
 @media (min-width:760px){.tabs{display:none}.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
 @media (max-width:759px){.cols[data-tab=all] #pU,.cols[data-tab=u] #pA{display:none}.panel h2{display:none}#pU{padding:10px}}
+/* ફોર્મનાં સેવ/રદ બટન હંમેશાં નીચે દેખાય */
+.card .two.stk{position:sticky;bottom:-26px;z-index:1;background:var(--page);padding:10px 0 26px;margin-bottom:-26px;box-shadow:0 -10px 12px -12px rgba(0,0,0,.35)}
+/* ઉધાર લિસ્ટમાં લાંબું લેબલ કપાય નહીં */
+.row .nm small .tag{white-space:normal}
+.tag.p{background:light-dark(#e8f0ff,#1c2740);color:light-dark(#1d4fa8,#9dbcff)}
+.tag.pd{background:var(--red);color:#fff}
+/* વાયદો */
+.prom{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.prom .pb{border:1.5px dashed var(--line);background:var(--bg);border-radius:10px;padding:6px 12px;font-weight:600;cursor:pointer;font-size:15px}
+.prom .pb.on{border-style:solid;border-color:#1d4fa8;color:light-dark(#1d4fa8,#9dbcff)}
+.prom .pb.due{border-color:var(--red);color:var(--red)}
+/* એક પછી એક WhatsApp */
+.bulk{display:grid;gap:10px;text-align:center}
+.bulk .bn{font-size:24px;font-weight:700}.bulk .bm{color:var(--mute);font-size:15px}
+.bulk .bp{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bulk .bp i{display:block;height:100%;background:var(--wa)}
+.bulk a.big{display:flex;align-items:center;justify-content:center;height:60px;border-radius:14px;background:var(--wa);color:#fff;text-decoration:none;font-weight:700;font-size:19px}
+.sent{color:var(--green);font-weight:600;font-size:14px}
+/* નાના ફોનમાં ઉપરનો ભાગ નાનો — જેથી ગ્રાહકો તરત દેખાય */
+@media (max-height:760px),(max-width:380px){
+ .cover{padding:8px 14px 10px}.cover h1{font-size:22px}.ib{height:38px;padding:0 10px}
+ .cover .lab{margin-top:2px;font-size:13px}.cover .big{font-size:32px}
+ #totsub{font-size:13px;margin-top:0;line-height:1.35}
+ .crow{margin:6px 0 4px;gap:6px}.msum{min-height:0;padding:4px 8px;font-size:12px}.msum b{font-size:13px;display:inline;margin-inline-end:4px}
+ .net{padding:3px 10px;font-size:12px}
+ .bar{padding-top:8px}.bar input,.bar .btn{height:44px}
+ .banner{margin-top:8px;padding:6px 12px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .tabs{padding-top:8px}.tabs button{height:40px}
+ .cols{padding-top:8px}
+ .dock{padding-top:8px}.dock .btn{height:50px;font-size:18px}
+}
+.lockc .pinr{display:flex;justify-content:center}
 @media (prefers-reduced-motion:no-preference){.sheet.on .card{animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
 </style>
 </head>
@@ -202,7 +233,7 @@ body{min-height:100dvh}#app{min-height:100dvh}
       <div class="lab">કુલ બાકી ઉધાર</div>
       <div class="big" id="tot">₹0</div>
       <div class="sub" id="totsub"></div>
-      <div class="crow"><button class="msum" id="tsum"></button><button class="msum" id="msum"></button><button class="msum cwide" id="csum" hidden></button></div><span class="net" id="net"></span>
+      <div class="crow"><button class="msum" id="tsum"></button><button class="msum" id="msum"></button><button class="msum cwide" id="psum" hidden></button><button class="msum cwide" id="csum" hidden></button></div><span class="net" id="net"></span>
     </div>
     <div class="bar">
       <input id="q" type="search" placeholder="ગ્રાહક શોધો…" aria-label="ગ્રાહક શોધો (નામ કે નંબર)">
@@ -231,7 +262,7 @@ body{min-height:100dvh}#app{min-height:100dvh}
       <button class="btn ghost" id="editC">સુધારો</button>
     </div>
     <div class="bal">
-      <div><div id="cLab" class="hint">બાકી લેવાના</div><div class="big" id="cBal">₹0</div><div class="hint" id="cPh"></div><div id="cTags"></div></div>
+      <div><div id="cLab" class="hint">બાકી લેવાના</div><div class="big" id="cBal">₹0</div><div class="hint" id="cPh"></div><div id="cTags"></div><div class="prom" id="cProm"></div></div>
     </div>
     <div class="acts3">
       <a id="wa" class="ab wa" href="#" target="_blank" rel="noopener"><small>WhatsApp</small>યાદ કરાવો</a>
@@ -1544,13 +1575,22 @@ const upiLine=()=>settings&&settings.upi?'\nUPI થી ચૂકવી શકો
 function ageDays(c){if(bal(c)<=0)return 0;const es=c.entries||[];const j=es.filter(e=>e.t==='j');
   const since=j.length?Math.max(...j.map(e=>e.d)):Math.min(...es.filter(e=>e.t==='u').map(e=>e.d));
   return isFinite(since)?Math.floor((Date.now()-since)/DAY):0}
-function tags(c){const a=ageDays(c),l=limitOf(c);let h='';
+/* વાયદો: ગ્રાહકે કહેલી ચૂકવણીની તારીખ */
+const promOf=c=>c&&c.promise&&+c.promise.d&&bal(c)>0?c.promise:null;
+const dayEnd=()=>dayStart()+DAY-1;
+const promState=p=>!p?'':p.d<dayStart()?'late':p.d<=dayEnd()?'today':'later';
+const dShort=ms=>new Date(ms).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+function promTag(c){const p=promOf(c),st=promState(p);if(!p)return '';
+  return st==='late'?`<span class="tag pd">વાયદો ચૂક્યા (${esc(dShort(p.d))})</span>`:st==='today'?`<span class="tag pd">આજે વાયદો${p.a?' '+rs(p.a):''}</span>`:`<span class="tag p">વાયદો: ${esc(dShort(p.d))}${p.a?' · '+rs(p.a):''}</span>`}
+const promDue=()=>customers.filter(c=>{const st=promState(promOf(c));return st==='late'||st==='today'}).sort((a,b)=>a.promise.d-b.promise.d);
+function tags(c){const a=ageDays(c),l=limitOf(c);let h=promTag(c);
   if(a>=oldD())h+=`<span class="tag">${a} દિવસથી ચુકવણી નથી</span>`;
   if(l&&bal(c)>l)h+=`<span class="tag w">મર્યાદા પાર</span>`;return h}
 const dIso=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dayStart=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
 const remindText=c=>{const t=(settings&&settings.tpl)||DEF_TPL;const up=settings&&settings.upi||'';
   let m=t.replace(/\{નામ\}/g,c.name).replace(/\{દુકાન\}/g,shop()).replace(/\{રકમ\}/g,rs(Math.max(0,bal(c)))).replace(/\{UPI\}/g,up);
+  const p=promOf(c);if(p&&p.d<=dayEnd())m+=`\n(આપે ${dstr(p.d)} ના રોજ${p.a?' '+rs(p.a):''} ચૂકવવાનું કહ્યું હતું.)`;
   return t.includes('{UPI}')?m:m+upiLine()};
 function statement(c){const es=(c.entries||[]).slice().sort((a,b)=>a.d-b.d);let run=0,from=0;
   es.forEach((e,i)=>{run+=e.t==='u'?+e.a:-e.a;if(run<=0)from=i+1});
@@ -1570,7 +1610,7 @@ let me=null,myName='',myEmail='',isOwnerV=false,canWrite=true,meta={},priv={},tr
 function rowsOf(snap){const l=Array.isArray(snap)?snap:(snap&&(snap.docs||snap.rows))||[];
   return l.map(d=>{const v=typeof d.data==='function'?d.data():(d.data&&typeof d.data==='object'?d.data:d);return v&&typeof v==='object'?Object.assign({},v,{id:v.id||d.id}):null}).filter(Boolean)}
 const newId=(p)=>(p||'c')+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const custDoc=c=>({id:c.id,name:c.name,phone:c.phone||'',limit:+c.limit||0,created:c.created||Date.now(),by:c.by||me||null});
+const custDoc=c=>({id:c.id,name:c.name,phone:c.phone||'',limit:+c.limit||0,created:c.created||Date.now(),by:c.by||me||null,promise:c.promise&&+c.promise.d?c.promise:null});
 const clean=o=>JSON.parse(JSON.stringify(o));
 const PK='udhar-priv-v1';
 const localPriv=()=>{try{return JSON.parse(localStorage.getItem(PK)||'null')}catch(e){return null}};
@@ -1708,12 +1748,31 @@ function start(s){store=s;s.sub(l=>onData(l))}
 /* ---------- access: invite link (no Google login / password needed) ---------- */
 let myRole=null,codes={},memberList=[],authErr='';
 function lerr(m){const e=$('#lErr');if(e)e.textContent=m}
+/* ---------- PIN લૉક (આ ફોન પૂરતો) ---------- */
+function pinOn(){return !!(priv&&priv.pin)}
+function markUnlocked(){unlocked=true;try{sessionStorage.setItem('udhar-open','1')}catch(e){}}
+var pinFails=0,pinWait=0,hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){hiddenAt=Date.now();return}
+  if(pinOn()&&unlocked&&hiddenAt&&Date.now()-hiddenAt>5*60e3){unlocked=false;try{sessionStorage.removeItem('udhar-open')}catch(e){}if(sh.classList.contains('on')){shH=false;close(true)}gate()}});
+function pinScreen(L){
+  L.innerHTML=`<h2 style="text-align:center">🔒 PIN નાખો</h2>
+    <div class="pinr"><input id="pinI" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN"></div>
+    <div class="err" id="lErr" style="text-align:center"></div>
+    <button class="lnk" id="pinF">PIN ભૂલી ગયા?</button><p class="hint" id="pinH" hidden>આ ફોનના બ્રાઉઝરમાં આ વેબસાઇટનો ડેટા (Site data) સાફ કરો. પછી માલિકની ગુપ્ત લિંક (કે મિત્રની આમંત્રણ લિંક) ખોલીને ફરી જોડાઓ. હિસાબ સર્વર પર સલામત છે, કંઈ નહીં જાય.</p>`;
+  const I=$('#pinI');setTimeout(()=>I.focus(),80);
+  $('#pinF').addEventListener('click',()=>{$('#pinH').hidden=false});
+  I.addEventListener('input',async()=>{I.value=I.value.replace(/\D/g,'').slice(0,4);if(I.value.length<4)return;
+    if(Date.now()<pinWait){lerr('થોડી વાર પછી ફરી પ્રયત્ન કરો');I.value='';return}
+    const v=I.value;if(await hp(v)===priv.pin){pinFails=0;markUnlocked();gate()}
+    else{pinFails++;I.value='';if(pinFails>=5){pinWait=Date.now()+30e3;pinFails=0;lerr('5 વાર ખોટો PIN — 30 સેકન્ડ રાહ જુઓ')}else lerr('ખોટો PIN — ફરી નાખો')}})}
 function gate(){
-  const mode=store&&store.kind==='local'?'open':!authReady?'load':!authUser?'autherr':denied?'join':!loaded?'load':'open';
+  let mode=store&&store.kind==='local'?'open':!authReady?'load':!authUser?'autherr':denied?'join':!loaded?'load':'open';
+  if(mode==='open'&&pinOn()&&!unlocked)mode='pin';
   if(mode===lockMode)return;const was=lockMode;lockMode=mode;
   $('#lock').hidden=mode==='open';$('#app').hidden=mode!=='open';
   const L=$('#lockBody');
   if(mode==='load')L.innerHTML='<p class="hint" style="text-align:center">લોડ થાય છે…</p>';
+  if(mode==='pin')pinScreen(L);
   if(mode==='autherr'){L.innerHTML=`<h2>જોડાણ ન થયું</h2><p class="hint">ઇન્ટરનેટ તપાસીને ફરી ખોલો. (${esc(authErr)})</p><button class="btn prim" id="rl">ફરી ખોલો</button>`;$('#rl').addEventListener('click',()=>location.reload())}
   if(mode==='join'){let pre='';try{pre=(new URLSearchParams(location.search).get('j')||'').toUpperCase()}catch(e){}
     let nm='';try{nm=localStorage.getItem('udhar-name')||''}catch(e){}
@@ -1766,6 +1825,7 @@ function render(){
   $('#msum').innerHTML=`<b>આ મહિને ›</b>ઉધાર ${rs(mu)} · જમા ${rs(mj)}`;
   const ds=dayStart();let tu=0,tj=0;customers.forEach(c=>(c.entries||[]).forEach(x=>{if(!x.cf&&x.d>=ds){if(x.t==='u')tu+=+x.a;else tj+=+x.a}}));
   $('#tsum').innerHTML=`<b>આજે ›</b>ઉધાર ${rs(tu)} · જમા ${rs(tj)}`;
+  const pd=promDue();$('#psum').hidden=!pd.length;if(pd.length)$('#psum').innerHTML=`<b>📅 વાયદા ›</b>આજે ${pd.length} ગ્રાહક ચૂકવવાના · ${rs(pd.reduce((x,c)=>x+(c.promise.a||bal(c)),0))}`;
   const cl=collectList();$('#csum').hidden=!cl.length;if(cl.length)$('#csum').innerHTML=`<b>ઉઘરાણી ›</b>${cl.length} ગ્રાહક ${oldD()}+ દિવસથી બાકી · ${rs(cl.reduce((x,c)=>x+bal(c),0))}`;
   autoBackup();
 }
@@ -1776,9 +1836,9 @@ function route(){const h=location.hash.slice(1);
   else if(h==='mahino'){show('month');renderMonth()}
   else{cur=null;show('home')}
   render();scrollTo(0,0)}
-function nav(h){if(location.hash!=='#'+h){try{location.hash=h}catch(e){}}route()}
-function goBack(){const b=location.hash;if(!b){route();return}history.back();setTimeout(()=>{if(location.hash===b){try{location.replace('#')}catch(e){}route()}},350)}
-addEventListener('hashchange',()=>{if(sh.classList.contains('on'))close();route()});
+function nav(h){afterPop(()=>{if(location.hash!=='#'+h){try{location.hash=h}catch(e){}}route()})}
+function goBack(){if(popQ)return afterPop(goBack);const b=location.hash;if(!b){route();return}history.back();setTimeout(()=>{if(location.hash===b){try{location.replace('#')}catch(e){}route()}},350)}
+addEventListener('hashchange',()=>{if(popQ)return;if(sh.classList.contains('on')){shH=false;close(true)}route()});
 function openCust(id){cur=id;nav('grahak')}
 $('#cols').addEventListener('click',e=>{const r=e.target.closest('.row');if(r)openCust(r.dataset.id)});
 const setTab=t=>{try{sessionStorage.setItem('udhar-tab',t)}catch(e){}$('#cols').dataset.tab=t;$('#tA').classList.toggle('on',t==='all');$('#tU').classList.toggle('on',t==='u')};
@@ -1798,7 +1858,9 @@ function renderCust(c){
   $('#qrB').hidden=b<=0;$('#archB').hidden=!(c.entries||[]).some(e=>e.cf);
   const l=limitOf(c);
   $('#cPh').textContent=(ph10(c.phone)?'મોબાઇલ: '+ph10(c.phone):'નંબર નથી (WhatsApp માં નામ પસંદ કરવું પડશે)')+(l?` · મર્યાદા ${rs(l)}`:'');
-  $('#cTags').innerHTML=tags(c);
+  $('#cTags').innerHTML=tags(c).replace(promTag(c),'');
+  const p=promOf(c),st=promState(p);
+  $('#cProm').innerHTML=b>0?`<button class="pb ${p?(st==='later'?'on':'due'):''}" id="promB">📅 ${p?`વાયદો: ${esc(dstr(p.d))}${p.a?' · '+rs(p.a):''} ${st==='late'?'(ચૂક્યા)':st==='today'?'(આજે)':''} — બદલો`:'વાયદો લખો (ક્યારે ચૂકવશે?)'}</button>`:'';
   const es=(c.entries||[]).map((e,i)=>({...e,i})).sort((a,b)=>b.d-a.d);
   const mk=ms=>{const d=new Date(ms);return d.getFullYear()*12+d.getMonth()};
   const mt={};es.forEach(e=>{const k=mk(e.d);mt[k]=mt[k]||{u:0,j:0};mt[k][e.t==='u'?'u':'j']+=+e.a});
@@ -1816,7 +1878,14 @@ $('#tact').addEventListener('click',e=>{if(e.target.id==='tund'&&undoFn){undoFn(
 
 /* ---------- sheets (forms + confirm) ---------- */
 const sh=$('#sh'),shc=$('#shc');let okFn=null;
-function open(html,onOk,danger){$('#toast').classList.remove('on');shc.innerHTML=html;shc.dataset.danger=danger?'1':'';okFn=onOk;sh.classList.add('on');const f=shc.querySelector('input,textarea');if(f)setTimeout(()=>f.focus(),50)}
+/* ફોનનું “પાછળ” બટન: ખુલ્લું ફોર્મ/મેનુ જ બંધ કરે, પાનું નહીં */
+var shH=false,popQ=null,bulkS=null;
+function afterPop(f){popQ?popQ.push(f):f()}
+function flushPop(){if(!popQ)return;const q=popQ;popQ=null;q.forEach(f=>{try{f()}catch(e){console.log(e)}})}
+function popBack(){popQ=[];try{history.back()}catch(e){}setTimeout(flushPop,600)}
+addEventListener('popstate',()=>{if(popQ){flushPop();return}if(shH){shH=false;if(sh.classList.contains('on'))close(true)}});
+function open(html,onOk,danger){$('#toast').classList.remove('on');shc.innerHTML=html;shc.dataset.danger=danger?'1':'';okFn=onOk;sh.classList.add('on');const f=shc.querySelector('input,textarea');if(f)setTimeout(()=>f.focus(),50);
+  afterPop(()=>{if(!shH&&sh.classList.contains('on')){try{history.pushState({sh:1},'');shH=true}catch(e){}}})}
 shc.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.chip){const n=shc.querySelector('#fN');n.value=(n.value?n.value+', ':'')+b.dataset.chip}
   if(b.dataset.set){shc.querySelector('#fA').value=b.dataset.set}
@@ -1833,7 +1902,7 @@ shc.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
   if(b.id==='cancel')close();if(b.id==='ok'&&okFn)okFn();if(b.id==='delC')askDelCust()});
 shc.addEventListener('input',e=>{if(e.target.id==='fC'&&curF){curF.q=e.target.value;paintPick(curF)}
   if(e.target.id==='fA'&&curF&&curF.limitOk){curF.limitOk=false;paintForm(curF)}});
-function close(){curF=null;if(dictNS&&dictNS.active())dictNS.stop().catch(()=>{});sh.classList.remove('on');shc.innerHTML='';okFn=null}
+function close(fromPop){curF=null;bulkS=null;if(dictNS&&dictNS.active())dictNS.stop().catch(()=>{});sh.classList.remove('on');shc.innerHTML='';okFn=null;if(shH&&fromPop!==true){shH=false;popBack()}}
 sh.addEventListener('click',e=>{if(e.target===sh)close()});
 document.addEventListener('keydown',e=>{if(!sh.classList.contains('on'))return;if(e.key==='Escape')close();
   if(e.key==='Enter'&&e.target.id==='fC'){e.preventDefault();const p=shc.querySelector('#pick button');if(p)p.click();return}
@@ -1857,7 +1926,7 @@ function custForm(c){
   <label for="fPh">મોબાઇલ નંબર (WhatsApp માટે)</label><input id="fPh" type="tel" inputmode="numeric" maxlength="14" value="${esc(c?c.phone:'')}">
   <label for="fL">ઉધાર મર્યાદા ₹ (ખાલી = ${+(settings&&settings.defLimit)?'સેટિંગ પ્રમાણે '+rs(settings.defLimit):'મર્યાદા નહીં'})</label><input id="fL" type="number" inputmode="numeric" min="0" value="${c&&+c.limit?+c.limit:''}">
   <div class="err" id="err"></div>
-  <div class="two"><button class="btn ghost" id="cancel">રદ કરો</button><button class="btn prim" id="ok">સેવ કરો</button></div>
+  <div class="two stk"><button class="btn ghost" id="cancel">રદ કરો</button><button class="btn prim" id="ok">સેવ કરો</button></div>
   ${c?'<button class="btn ghost" id="delC" style="color:var(--red)">આ ગ્રાહક કાઢી નાખો</button>':''}`,()=>{
     const name=$('#fName').value.trim(),raw=$('#fPh').value.trim(),phone=ph10(raw);
     if(!name)return $('#err').textContent='નામ લખો';
@@ -1891,7 +1960,7 @@ function entryForm(t,cid,ei){
   <div class="chips many" id="iChips"></div>
   <div class="drow"><label for="fD">તારીખ</label><input id="fD" type="date" max="${today}" value="${e0?dIso(e0.d):today}"></div>
   <div class="err" id="err"></div>
-  <div class="two"><button class="btn ghost" id="cancel">રદ કરો</button><button class="btn" id="ok">સેવ કરો</button></div>
+  <div class="two stk"><button class="btn ghost" id="cancel">રદ કરો</button><button class="btn" id="ok">સેવ કરો</button></div>
   ${e0?'<button class="btn ghost" id="delE" style="color:var(--red)">આ એન્ટ્રી કાઢી નાખો</button>':''}`,()=>saveEntry(F));
   curF=F;paintForm(F);
   if(F.quick)setTimeout(()=>{const f=$('#fC');if(f)f.focus()},60);
@@ -1941,10 +2010,10 @@ function saveEntry(F){
   if(isNew){customers.push(c);store.put('customers',custDoc(c))}
   putEntry(c,entry);logAct((e0?'સુધારો: ':'')+(F.t==='u'?'ઉધાર ':'જમા ')+rs(amt)+' — '+c.name+(n?' ('+n+')':'')+(e0&&+e0.a!==amt?' (પહેલાં '+rs(e0.a)+')':''),c.id);close();render();
   if(e0)return flash('એન્ટ્રી સુધારી ✓');
-  const b=bal(c),u=F.t==='u';
+  const b=bal(c),u=F.t==='u';const pm=u?'':promPaid(c,amt);
   const msg=u?`નમસ્તે ${c.name},\n${shop()} માં ${dv&&dv!==today?dstr(d)+' ના':'આજે'} ${rs(amt)} નું ઉધાર લખ્યું${n?' ('+n+')':''}.\nકુલ બાકી: ${rs(Math.max(0,b))}${upiLine()}\nઆભાર 🙏`
              :`નમસ્તે ${c.name},\n${shop()} માં આપના ${rs(amt)} જમા મળ્યા. આભાર 🙏\n${b>0?'હવે બાકી: '+rs(b):'આપનો હિસાબ પૂરો થયો.'}`;
-  flash(`${c.name}: ${u?'ઉધાર':'જમા'} ${rs(amt)} સેવ થયું`,{href:waLink(c.phone,msg)});
+  flash(`${c.name}: ${u?'ઉધાર':'જમા'} ${rs(amt)} સેવ થયું${pm}`,{href:waLink(c.phone,msg)});
 }
 $('#giveU').addEventListener('click',()=>entryForm('u',cur));
 $('#getJ').addEventListener('click',()=>entryForm('j',cur));
@@ -2007,12 +2076,13 @@ function qrSvg(text){const q=new QRLIB.QRCode(-1,QRLIB.ECL.M);q.addData(text);q.
   return `<svg viewBox="0 0 ${n+8} ${n+8}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" role="img" aria-label="UPI QR કોડ"><rect width="${n+8}" height="${n+8}" fill="#fff"/><path d="${p}" fill="#000"/></svg>`}
 const upiURL=(amt,note)=>`upi://pay?pa=${encodeURIComponent(settings.upi)}&pn=${encodeURIComponent(shop())}&am=${(+amt).toFixed(2)}&cu=INR&tn=${encodeURIComponent(note)}`;
 function openQR(c){
+  if((!settings||!settings.upi)&&upiOwnerOnly()){open('<h3>UPI ID નથી</h3><p class="hint">દુકાનનો UPI ID હજી નાખ્યો નથી. માલિક મેનુ → સેટિંગમાં નાખશે પછી QR બનશે.</p><button class="btn ghost" id="cancel">બંધ કરો</button>');return}
   if(!settings||!settings.upi){open(`<h3>તમારો UPI ID નાખો</h3>
     <p class="hint">GPay / PhonePe / Paytm માં તમારો UPI ID હોય છે, દા.ત. 9876543210@ybl. એક વાર નાખશો એટલે દરેક ગ્રાહક માટે QR બનશે.</p>
-    <label for="qU">UPI ID</label><input id="qU" autocomplete="off" inputmode="email">
+    <label for="qUpi">UPI ID</label><input id="qUpi" autocomplete="off" inputmode="email">
     <div class="err" id="err"></div>
     <div class="two"><button class="btn ghost" id="cancel">રદ કરો</button><button class="btn prim" id="ok">સેવ કરો</button></div>`,()=>{
-      const v=$('#qU').value.trim();if(!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(v))return $('#err').textContent='સાચો UPI ID લખો (દા.ત. 9876543210@ybl)';
+      const v=$('#qUpi').value.trim();if(!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(v))return $('#err').textContent='સાચો UPI ID લખો (દા.ત. 9876543210@ybl)';
       setMeta({upi:v});openQR(c)});return}
   const b=Math.max(0,bal(c));
   open(`<h3>UPI થી ચુકવણી — ${esc(c.name)}</h3>
@@ -2023,12 +2093,43 @@ function openQR(c){
     <div class="two"><button class="btn ghost" id="cancel">બંધ કરો</button><button class="btn bJ" id="ok">પૈસા મળ્યા ✓</button></div>`,()=>{
       const a=Math.round((+$('#qA').value||0)*100)/100;if(!(a>0))return $('#err').textContent='સાચી રકમ લખો';
       putEntry(c,{id:newId('e'),cid:c.id,t:'j',a,n:'UPI',d:Date.now(),by:me,bn:myName});logAct('જમા (UPI) '+rs(a)+' — '+c.name,c.id);close();render();
-      const nb=bal(c);flash(`${c.name}: જમા ${rs(a)} (UPI) સેવ થયું`,{href:waLink(c.phone,`નમસ્તે ${c.name},\n${shop()} માં આપના ${rs(a)} UPI થી મળ્યા. આભાર 🙏\n${nb>0?'હવે બાકી: '+rs(nb):'આપનો હિસાબ પૂરો થયો.'}`)})});
+      const nb=bal(c),pm=promPaid(c,a);flash(`${c.name}: જમા ${rs(a)} (UPI) સેવ થયું${pm}`,{href:waLink(c.phone,`નમસ્તે ${c.name},\n${shop()} માં આપના ${rs(a)} UPI થી મળ્યા. આભાર 🙏\n${nb>0?'હવે બાકી: '+rs(nb):'આપનો હિસાબ પૂરો થયો.'}`)})});
   const draw=()=>{const a=+$('#qA').value;const box=$('#qrBox');if(!box)return;
     try{box.innerHTML=a>0?qrSvg(upiURL(a,c.name+' ઉધાર')):'<p class="hint">રકમ લખો</p>'}catch(e){box.innerHTML='<p class="hint">QR ન બન્યો — UPI ID થી ચૂકવવા કહો</p>'}};
   draw();$('#qA').addEventListener('input',draw);
 }
 $('#qrB').addEventListener('click',()=>{const c=customers.find(v=>v.id===cur);if(c)openQR(c)});
+$('#cProm').addEventListener('click',e=>{if(e.target.closest('#promB')){const c=customers.find(v=>v.id===cur);if(c)promForm(c)}});
+function promForm(c){const p=promOf(c);const tm=dIso(Date.now()+DAY);
+  open(`<h3>📅 વાયદો — ${esc(c.name)}</h3>
+  <p class="hint">ગ્રાહકે ક્યારે ચૂકવવાનું કહ્યું? તે દિવસે મુખ્ય પાના પર “વાયદા” માં યાદ આવશે. બાકી: <b class="r">${rs(bal(c))}</b></p>
+  <label for="prD">તારીખ</label><input id="prD" type="date" min="${dIso(Date.now())}" value="${p?dIso(p.d):tm}">
+  <div class="chips">${[['આવતી કાલે',1],['3 દિવસ',3],['1 અઠવાડિયું',7],['15 દિવસ',15],['1 મહિનો',30]].map(([l,n])=>`<button data-pd="${n}">${l}</button>`).join('')}</div>
+  <label for="prA">કેટલા ₹ આપશે? (ખાલી = પૂરું બાકી)</label><input id="prA" type="number" inputmode="numeric" min="0" value="${p&&p.a?p.a:''}">
+  <div class="err" id="err"></div>
+  <div class="two stk"><button class="btn ghost" id="cancel">રદ કરો</button><button class="btn prim" id="ok">સેવ કરો</button></div>
+  ${p?'<button class="btn ghost" id="pDel" style="color:var(--red)">વાયદો કાઢી નાખો</button>':''}`,()=>{
+    const v=$('#prD').value;if(!v)return $('#err').textContent='તારીખ પસંદ કરો';
+    if(v<dIso(Date.now()))return $('#err').textContent='આજે કે પછીની તારીખ પસંદ કરો';
+    const a=Math.max(0,Math.round(+$('#prA').value||0));
+    c.promise={d:new Date(v+'T12:00').getTime(),a,at:Date.now(),by:me};store.put('customers',custDoc(c));
+    logAct('વાયદો: '+c.name+' — '+dstr(c.promise.d)+(a?' '+rs(a):''),c.id);close();render();flash('વાયદો લખ્યો ✓ '+dstr(c.promise.d))});
+  shc.querySelectorAll('[data-pd]').forEach(b=>b.addEventListener('click',()=>{$('#prD').value=dIso(Date.now()+ +b.dataset.pd*DAY)}));
+  if($('#pDel'))$('#pDel').addEventListener('click',()=>{clearProm(c);close();render();flash('વાયદો કાઢી નાખ્યો')})}
+function clearProm(c){if(!c.promise)return;c.promise=null;store.put('customers',custDoc(c))}
+/* જમા આવે ત્યારે: પૂરું ચૂકવ્યું કે વાયદાની રકમ જેટલું આવ્યું તો વાયદો પૂરો */
+function promPaid(c,amt){const p=c.promise;if(!p||!+p.d)return '';if(bal(c)<=0||!p.a||amt>=p.a){clearProm(c);return ' · વાયદો પૂરો ✓'}return ''}
+function openPromises(){const due=promDue(),up=customers.filter(c=>promState(promOf(c))==='later').sort((a,b)=>a.promise.d-b.promise.d);
+  const row=c=>{const p=c.promise,ph=ph10(c.phone),st=promState(p);return `<div class="tl"><button class="dt" data-oc="${esc(c.id)}" style="background:none;border:0;text-align:start;padding:0;cursor:pointer;color:inherit;font:inherit"><b>${esc(c.name)}</b><span>${st==='late'?'<b class="r">ચૂક્યા</b> · ':''}${esc(dstr(p.d))}${p.a?' · '+rs(p.a):''} · બાકી <b class="r">${rs(bal(c))}</b>${remToday(c)?' · <span class="sent">આજે યાદ કર્યું ✓</span>':''}</span></button>
+    <a class="wab" style="width:70px;min-height:44px" data-rem="${esc(c.id)}" href="${esc(waLink(c.phone,remindText(c)))}" target="_blank" rel="noopener">WhatsApp</a>${ph?`<a class="wab" style="width:52px;min-height:44px;background:var(--cover)" href="tel:+91${ph}">ફોન</a>`:''}</div>`};
+  open(`<h3>📅 વાયદા</h3>
+  <p class="hint">${due.length?`આજના અને ચૂકેલા: ${due.length} ગ્રાહક · કુલ <b class="r">${rs(due.reduce((s,c)=>s+(c.promise.a||bal(c)),0))}</b>`:'આજે કોઈનો વાયદો નથી 👍'}</p>
+  ${due.length>1?`<button class="btn bJ" id="bulkP">બધાને એક પછી એક WhatsApp (${due.length})</button>`:''}
+  <div>${due.map(row).join('')}</div>
+  ${up.length?`<h3 style="font-size:17px;margin-top:6px">આવતા વાયદા</h3><div>${up.map(row).join('')}</div>`:''}
+  <p class="hint">વાયદો લખવા: ગ્રાહક ખોલો → “📅 વાયદો લખો”.</p>
+  <button class="btn ghost" id="cancel">બંધ કરો</button>`);
+  if($('#bulkP'))$('#bulkP').addEventListener('click',()=>bulkSend(due,'વાયદા'))}
 
 /* ---------- sharing help + trash ---------- */
 function openShare(){
@@ -2081,26 +2182,32 @@ function openSettings(){
   <label for="sTpl">WhatsApp યાદ કરાવવાનો મેસેજ</label><textarea id="sTpl">${esc((settings&&settings.tpl)||DEF_TPL)}</textarea>
   <p class="hint">{નામ} = ગ્રાહકનું નામ, {રકમ} = બાકી રકમ, {દુકાન} = દુકાનનું નામ — આપમેળે ભરાઈ જશે.</p>
   <p class="hint">{UPI} લખશો ત્યાં UPI ID આવશે (ન લખો તો મેસેજના અંતે આપમેળે ઉમેરાશે).</p>
-  <label for="sUpi">તમારો UPI ID (QR કોડ માટે)</label><input id="sUpi" autocomplete="off" inputmode="email" placeholder="દા.ત. 9876543210@ybl" value="${esc(settings&&settings.upi||'')}">
+  <label for="sUpi">તમારો UPI ID (QR કોડ માટે)${upiOwnerOnly()?' — ફક્ત માલિક બદલી શકે':''}</label><input id="sUpi" autocomplete="off" inputmode="email" placeholder="દા.ત. 9876543210@ybl" value="${esc(settings&&settings.upi||'')}"${upiOwnerOnly()?' readonly style="opacity:.6"':''}>
   <label for="sLim">દરેક ગ્રાહકની ઉધાર મર્યાદા ₹ (ખાલી = મર્યાદા નહીં)</label><input id="sLim" type="number" inputmode="numeric" min="0" value="${+(settings&&settings.defLimit)||''}">
   <label for="sOld">કેટલા દિવસ ચુકવણી ન થાય તો ચેતવણી?</label><input id="sOld" type="number" inputmode="numeric" min="1" value="${oldD()}">
   <label for="sName">તમારું નામ (તમારી એન્ટ્રી પર દેખાય)</label><input id="sName" value="${esc(myName||'')}">
+  <label for="sPin">🔒 એપ ખોલવા PIN (4 આંકડા) — ${pinOn()?'PIN ચાલુ છે, બદલવો હોય તો નવો લખો':'ખાલી રાખો તો PIN નહીં'}</label>
+  <input id="sPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="${pinOn()?'••••':'દા.ત. 1234'}">
+  <p class="hint">PIN ફક્ત આ ફોનમાં લાગે છે. એપ ખોલો ત્યારે અને 5 મિનિટથી વધુ બહાર રહ્યા પછી PIN પૂછશે.${isOwnerV&&store.kind==='fb'?' PIN ભૂલી જાઓ તો “મિત્રો” માંની <b>માલિકની ગુપ્ત લિંક</b> જ કામ આવશે — તે પહેલાં સાચવી રાખો.':''}</p>
+  ${pinOn()?'<button class="btn ghost" id="pinOff" style="color:var(--red)">PIN કાઢી નાખો</button>':''}
   <div class="err" id="err"></div>
-  <div class="two"><button class="btn ghost" id="cancel">રદ કરો</button><button class="btn prim" id="ok">સેવ કરો</button></div>`,async()=>{
-    const s=$('#sShop').value.trim(),t=$('#sTpl').value.trim(),np='';
+  <div class="two stk"><button class="btn ghost" id="cancel">રદ કરો</button><button class="btn prim" id="ok">સેવ કરો</button></div>`,async()=>{
+    const s=$('#sShop').value.trim(),t=$('#sTpl').value.trim(),np=$('#sPin').value.trim();
     if(!s)return $('#err').textContent='દુકાનનું નામ લખો';
     if(np&&!/^\d{4}$/.test(np))return $('#err').textContent='PIN માં 4 આંકડા લખો';
-    const up=$('#sUpi').value.trim();if(up&&!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(up))return $('#err').textContent='સાચો UPI ID લખો (દા.ત. 9876543210@ybl)';
+    const up=upiOwnerOnly()?((settings&&settings.upi)||''):$('#sUpi').value.trim();if(up&&!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(up))return $('#err').textContent='સાચો UPI ID લખો (દા.ત. 9876543210@ybl)';
     const dl=Math.max(0,Math.round(+$('#sLim').value||0)),od=Math.max(1,Math.round(+$('#sOld').value||30));
-    logAct('સેટિંગ બદલ્યું'+(((settings&&settings.upi)||'')!==up?' — UPI: '+(up||'કાઢ્યો'):''));setMeta({shop:s,tpl:t||DEF_TPL,upi:up,defLimit:dl,oldDays:od});const nm=$('#sName')?$('#sName').value.trim():'';if(nm&&nm!==myName&&store.setMyName){store.setMyName(nm);try{localStorage.setItem('udhar-name',nm)}catch(e){}}if(np)setPriv({pin:await hp(np)});
-    document.querySelectorAll('.shopN').forEach(h=>h.textContent=s);document.title=s;close();render();flash('સેટિંગ સેવ થયું')});
+    logAct('સેટિંગ બદલ્યું'+(((settings&&settings.upi)||'')!==up?' — UPI: '+(up||'કાઢ્યો'):''));setMeta({shop:s,tpl:t||DEF_TPL,upi:up,defLimit:dl,oldDays:od});const nm=$('#sName')?$('#sName').value.trim():'';if(nm&&nm!==myName&&store.setMyName){store.setMyName(nm);try{localStorage.setItem('udhar-name',nm)}catch(e){}}if(np){setPriv({pin:await hp(np)});markUnlocked();logAct('એપ PIN ચાલુ/બદલ્યો (આ ફોનમાં)')}
+    document.querySelectorAll('.shopN').forEach(h=>h.textContent=s);document.title=s;close();render();flash(np?'સેટિંગ સેવ થયું — PIN ચાલુ ✓':'સેટિંગ સેવ થયું')});
+  if($('#pinOff'))$('#pinOff').addEventListener('click',()=>{setPriv({pin:null});close();flash('PIN કાઢી નાખ્યો')});
 }
+function upiOwnerOnly(){return !!(store&&store.kind==='fb'&&!isOwnerV)}
 
 /* ---------- online status ---------- */
 function net(){const n=$('#net');if(!store)return;const on=navigator.onLine!==false;
   n.className='net'+(store.kind!=='fb'||!on||pending?' bad':'');
   n.textContent=store.kind!=='fb'?'⚠ ડેમો — ફક્ત આ ફોનમાં':!on?'⚠ ઇન્ટરનેટ નથી — એન્ટ્રી ફોનમાં સચવાશે, નેટ આવતાં મોકલાશે':pending?'⏳ મોકલાઈ રહ્યું છે…':'✓ ઓનલાઇન — બધા સાથે સિંક'}
-addEventListener('online',()=>{net();flash('ઇન્ટરનેટ ચાલુ થયું ✓')});addEventListener('offline',()=>{net();flash('ઇન્ટરનેટ બંધ છે — એન્ટ્રી સેવ ન પણ થાય')});
+addEventListener('online',()=>{net();flash('ઇન્ટરનેટ ચાલુ થયું ✓')});addEventListener('offline',()=>{net();flash('ઇન્ટરનેટ બંધ છે — નવી એન્ટ્રી ફોનમાં સચવાશે, નેટ આવતાં મોકલાશે')});
 
 /* ---------- full screen ---------- */
 const fsOK=!!document.fullscreenEnabled;
@@ -2112,6 +2219,7 @@ applyBig();
 $('#menuB').addEventListener('click',()=>{const cl=collectList().length,own=isOwnerV||store.kind!=='fb';
   open(`<h3>મેનુ</h3><div class="menu">
   <button data-m="collect">ઉઘરાણી<small>${cl?cl+' ગ્રાહક — '+oldD()+'+ દિવસથી ચુકવણી નથી':'કોઈ જૂનું બાકી નથી'}</small></button>
+  <button data-m="prom">📅 વાયદા<small>${promDue().length?promDue().length+' ગ્રાહક આજે/ચૂકેલા':'ગ્રાહકે ક્યારે ચૂકવવાનું કહ્યું'}</small></button>
   <button data-m="today">આજનો હિસાબ</button>
   <button data-m="month">મહિનાનો હિસાબ<small>ગ્રાફ સાથે</small></button>
   <button data-m="backup">બેકઅપ<small>ઓટો બેકઅપ ચાલુ છે</small></button>
@@ -2125,7 +2233,7 @@ $('#menuB').addEventListener('click',()=>{const cl=collectList().length,own=isOw
   </div>
   <button class="btn ghost" id="cancel">બંધ કરો</button>`);
   shc.querySelector('.menu').addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(!m)return;const k=m.dataset.m;close();
-    if(k==='collect')openCollect();if(k==='log')openLog();if(k==='year')openYearClose();if(k==='font')toggleBig();
+    if(k==='collect')openCollect();if(k==='prom')openPromises();if(k==='log')openLog();if(k==='year')openYearClose();if(k==='font')toggleBig();
     if(k==='share')openShare();if(k==='trash')openTrash();if(k==='today')openToday();if(k==='month')goMonth();if(k==='backup')openBackup();if(k==='settings')openSettings();if(k==='fs')toggleFs()})});
 
 /* ---------- offline guard + activity log ---------- */
@@ -2142,12 +2250,37 @@ async function openLog(){open('<h3>પ્રવૃત્તિ — કોણે 
 
 /* ---------- collection (ઉઘરાણી) ---------- */
 function collectList(){return customers.filter(c=>bal(c)>0&&ageDays(c)>=oldD()).sort((a,b)=>ageDays(b)-ageDays(a)||bal(b)-bal(a))}
+/* ---------- એક પછી એક WhatsApp (યાદ કરાવવા) ---------- */
+var REMK='udhar-rem-v1';
+function remMap(){try{return JSON.parse(localStorage.getItem(REMK)||'{}')}catch(e){return{}}}
+function remMark(id){const m=remMap();m[id]=Date.now();const cut=Date.now()-60*DAY;Object.keys(m).forEach(k=>{if(m[k]<cut)delete m[k]});try{localStorage.setItem(REMK,JSON.stringify(m))}catch(e){}}
+function remToday(c){return (remMap()[c.id]||0)>=dayStart()}
+shc.addEventListener('click',e=>{const a=e.target.closest('a[data-rem]');if(a){remMark(a.dataset.rem);logAct('યાદ કરાવ્યું (WhatsApp): '+((customers.find(v=>v.id===a.dataset.rem)||{}).name||''),a.dataset.rem)}});
+function bulkSend(list,title){const l=list.filter(c=>bal(c)>0);if(!l.length)return;
+  bulkS={l,i:0,sent:0,title};const skipDone=l.filter(remToday).length;
+  if(skipDone&&skipDone<l.length){bulkS.l=l.filter(c=>!remToday(c));bulkS.skipped=skipDone}
+  open('<div id="bulkC"></div>');paintBulk()}
+function paintBulk(){const S=bulkS,B=$('#bulkC');if(!S||!B)return;const n=S.l.length;
+  if(S.i>=n){B.innerHTML=`<div class="bulk"><h3>✓ પૂરું થયું</h3><p>${n} માંથી <b>${S.sent}</b> ગ્રાહકને WhatsApp ખોલ્યું.${S.skipped?` (${S.skipped} ને આજે પહેલેથી મોકલેલું હતું, તેમને છોડ્યા.)`:''}</p><button class="btn ghost" id="cancel">બંધ કરો</button></div>`;return}
+  const c=S.l[S.i],p=promOf(c),ph=ph10(c.phone);
+  B.innerHTML=`<div class="bulk"><h3 style="margin:0">${esc(S.title)} — એક પછી એક WhatsApp</h3>
+    <div class="bp"><i style="width:${(S.i/n*100).toFixed(0)}%"></i></div><div class="bm">${S.i+1} / ${n}</div>
+    <div class="bn">${esc(c.name)}</div>
+    <div class="bm">બાકી <b class="r">${rs(bal(c))}</b>${p?' · વાયદો '+esc(dstr(p.d)):' · '+ageDays(c)+' દિવસથી ચુકવણી નથી'}${remToday(c)?' · <span class="sent">આજે મોકલ્યું ✓</span>':''}</div>
+    ${ph?'':'<div class="hint">આ ગ્રાહકનો નંબર નથી — WhatsApp માં નામ જાતે પસંદ કરવું પડશે</div>'}
+    <a class="big" id="bGo" data-rem="${esc(c.id)}" href="${esc(waLink(c.phone,remindText(c)))}" target="_blank" rel="noopener">WhatsApp મોકલો ›</a>
+    <p class="hint">WhatsApp માં “મોકલો” દબાવીને પાછા આવો — આગળનો ગ્રાહક આપમેળે આવશે.</p>
+    <div class="two"><button class="btn ghost" id="bSkip">છોડો ›</button><button class="btn ghost" id="cancel">બંધ કરો</button></div></div>`;
+  $('#bGo').addEventListener('click',()=>{S.sent++;setTimeout(()=>{if(bulkS===S){S.i++;paintBulk()}},900)});
+  $('#bSkip').addEventListener('click',()=>{S.i++;paintBulk()})}
 function openCollect(){const l=collectList();const tot=l.reduce((s,c)=>s+bal(c),0);
   open(`<h3>ઉઘરાણી — ${oldD()}+ દિવસથી ચુકવણી નથી</h3>
   <p class="hint">${l.length?`${l.length} ગ્રાહક · કુલ <b class="r">${rs(tot)}</b> બાકી. સૌથી જૂના પહેલાં. દરેકને WhatsApp કે ફોન કરો.`:'અત્યારે કોઈ જૂનું બાકી નથી 👍'}</p>
-  <div>${l.map(c=>{const ph=ph10(c.phone);return `<div class="tl"><button class="dt" data-oc="${esc(c.id)}" style="background:none;border:0;text-align:start;padding:0;cursor:pointer;color:inherit;font:inherit"><b>${esc(c.name)}</b><span>${ageDays(c)} દિવસ · બાકી <b class="r">${rs(bal(c))}</b></span></button>
-    <a class="wab" style="width:70px;min-height:44px" href="${esc(waLink(c.phone,remindText(c)))}" target="_blank" rel="noopener">WhatsApp</a>${ph?`<a class="wab" style="width:52px;min-height:44px;background:var(--cover)" href="tel:+91${ph}">ફોન</a>`:''}</div>`}).join('')}</div>
-  <button class="btn ghost" id="cancel">બંધ કરો</button>`)}
+  ${l.length>1?`<button class="btn bJ" id="bulkC1">બધાને એક પછી એક WhatsApp (${l.length})</button>`:''}
+  <div>${l.map(c=>{const ph=ph10(c.phone);return `<div class="tl"><button class="dt" data-oc="${esc(c.id)}" style="background:none;border:0;text-align:start;padding:0;cursor:pointer;color:inherit;font:inherit"><b>${esc(c.name)}</b><span>${ageDays(c)} દિવસ · બાકી <b class="r">${rs(bal(c))}</b>${remToday(c)?' · <span class="sent">આજે યાદ કર્યું ✓</span>':''}</span></button>
+    <a class="wab" style="width:70px;min-height:44px" data-rem="${esc(c.id)}" href="${esc(waLink(c.phone,remindText(c)))}" target="_blank" rel="noopener">WhatsApp</a>${ph?`<a class="wab" style="width:52px;min-height:44px;background:var(--cover)" href="tel:+91${ph}">ફોન</a>`:''}</div>`}).join('')}</div>
+  <button class="btn ghost" id="cancel">બંધ કરો</button>`);
+  if($('#bulkC1'))$('#bulkC1').addEventListener('click',()=>bulkSend(l,'ઉઘરાણી'))}
 
 /* ---------- year close (archive old entries) ---------- */
 function openYearClose(){if(needNet())return;
@@ -2277,7 +2410,7 @@ async function sendBillPdf(c){if(pdfBusy)return;pdfBusy=true;const btn=$('#pdfB'
 $('#pdfB').addEventListener('click',()=>{const c=customers.find(v=>v.id===cur);if(c)sendBillPdf(c)});
 
 /* ---------- backup / restore ---------- */
-const dstr=ms=>new Date(ms).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+function dstr(ms){return new Date(ms).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}
 function banner(){const b=$('#bkBan');const lb=settings&&settings.lastBackup;const own=isOwnerV||store.kind!=='fb';
   const big=own&&customers.some(c=>(c.entries||[]).length>2500);
   const due=own&&customers.length>0&&(!lb||Date.now()-lb>30*DAY);b.hidden=!(big||due);b.dataset.k=big?'y':'b';
@@ -2325,7 +2458,7 @@ function restoreData(d){
   if(!list)return flash('આ બેકઅપ ફાઇલ નથી');if(needNet())return;
   const ids=new Set(customers.map(c=>c.id));const same=list.filter(c=>ids.has(c.id)).length;
   confirmBox('બેકઅપથી હિસાબ પાછો લાવવો છે?',`બેકઅપમાં ${list.length} ગ્રાહક છે (તારીખ: ${esc(fmtD(d.exported||Date.now()))}).${same?` <b>${same} ગ્રાહકનો હાલનો હિસાબ બેકઅપ પ્રમાણે થઈ જશે</b> (ત્યાર પછીની એન્ટ્રી જતી રહેશે).`:''} બાકીના ગ્રાહકો જેમના તેમ રહેશે.`,'હા, પાછો લાવો',()=>{
-    list.forEach(c=>{const n={id:String(c.id),name:String(c.name),phone:ph10(c.phone),limit:Math.max(0,+c.limit||0),created:+c.created||Date.now(),by:c.by||me,
+    list.forEach(c=>{const n={id:String(c.id),name:String(c.name),phone:ph10(c.phone),limit:Math.max(0,+c.limit||0),created:+c.created||Date.now(),by:c.by||me,promise:c.promise&&+c.promise.d?c.promise:null,
         entries:(c.entries||[]).filter(x=>x&&(x.t==='u'||x.t==='j')&&+x.a>0).map((x,k)=>{const y=Object.assign({},x,{id:x.id?String(x.id):c.id+'_'+k+'_'+(+x.d||0),cid:String(c.id),t:x.t,a:+x.a,n:String(x.n||''),d:+x.d||Date.now()});return y})};
       const old=customers.find(v=>v.id===n.id);const keep=new Set(n.entries.map(e=>e.id));
       if(store.kind==='fb')store.put('customersFull',Object.assign(custDoc(n),{entries:n.entries.map(e=>{const x=Object.assign({},e);delete x.cid;return x})}));
@@ -2351,7 +2484,7 @@ function autoBackup(){if(lockMode!=='open')return;
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- new version banner ---------- */
-const APP_VERSION='2026.12.01';
+const APP_VERSION='2026.12.01b';
 let updShown=false,lastChk=0;
 async function checkUpdate(){if(location.protocol!=='https:'||updShown||Date.now()-lastChk<5*60e3)return;lastChk=Date.now();
   try{const t=await fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'');const m=t.match(/APP_VERSION='([^']+)'/);
@@ -2377,7 +2510,7 @@ function renderMonth(){
     :'<div class="empty">આ મહિને કોઈ હિસાબ નથી</div>');
 }
 function goMonth(){mOff=0;nav('mahino')}
-$('#msum').addEventListener('click',goMonth);$('#csum').addEventListener('click',()=>openCollect());
+$('#msum').addEventListener('click',goMonth);$('#psum').addEventListener('click',()=>openPromises());$('#csum').addEventListener('click',()=>openCollect());
 $('#mBack').addEventListener('click',goBack);
 $('#mPrev').addEventListener('click',()=>{mOff--;renderMonth()});
 $('#mNext').addEventListener('click',()=>{if(mOff<0){mOff++;renderMonth()}});
