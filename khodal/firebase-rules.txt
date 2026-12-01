@@ -2,25 +2,35 @@
     match /kshops/{shop} {
       function signedIn() { return request.auth != null; }
       function meRef() { return /databases/$(database)/documents/kshops/$(shop)/members/$(request.auth.uid); }
-      function isOwner() { return signedIn() && exists(meRef()) && get(meRef()).data.role == 'owner'; }
+      function isMember() { return signedIn() && exists(meRef()); }
+      function isOwner() { return isMember() && get(meRef()).data.role == 'owner'; }
+      function codesAfter() { return getAfter(/databases/$(database)/documents/kshops/$(shop)/private/codes).data; }
 
       match /private/codes {
         allow read, update: if isOwner();
         allow create: if signedIn() && request.resource.data.owner is string && request.resource.data.owner.size() >= 12;
       }
       match /members/{uid} {
-        allow read: if signedIn() && request.auth.uid == uid;
-        allow create: if signedIn() && request.auth.uid == uid
-          && request.resource.data.role == 'owner'
-          && request.resource.data.code == getAfter(/databases/$(database)/documents/kshops/$(shop)/private/codes).data.owner;
+        allow get: if signedIn() && (request.auth.uid == uid || isOwner());
+        allow list: if isOwner();
+        allow create: if signedIn() && request.auth.uid == uid && (
+          (request.resource.data.role == 'owner' && request.resource.data.code == codesAfter().owner)
+          || (request.resource.data.role == 'staff' && codesAfter().get('invite', '') != ''
+              && request.resource.data.code == codesAfter().get('invite', '')));
+        allow update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.role == resource.data.role && request.resource.data.code == resource.data.code;
         allow delete: if isOwner();
       }
       match /pub/{id} {
         allow read: if true;
         allow write: if isOwner();
       }
+      // માલિક: બધું. સ્ટાફ: ઓર્ડર, માલ આવ્યો, ખર્ચ, બિલ નંબર; ડિઝાઇન ફક્ત જોઈ શકે.
       match /{col}/{id} {
-        allow read, create, update: if isOwner() && col in ['items', 'orders', 'stockin', 'expenses', 'meta', 'snap'];
+        allow read: if (isOwner() && col in ['items', 'orders', 'stockin', 'expenses', 'meta', 'snap'])
+          || (isMember() && col in ['items', 'orders', 'stockin', 'expenses', 'meta']);
+        allow create, update: if (isOwner() && col in ['items', 'orders', 'stockin', 'expenses', 'meta', 'snap'])
+          || (isMember() && (col in ['orders', 'stockin', 'expenses'] || (col == 'meta' && id == 'counter')));
         allow delete: if isOwner() && col == 'snap';
       }
     }
