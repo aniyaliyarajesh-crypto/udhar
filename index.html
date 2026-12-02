@@ -117,6 +117,13 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=num
 .chips.many{max-height:140px;overflow-y:auto;padding:2px}
 .chips button{height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
 .chips .rec{border-color:var(--gold)}
+.cpick{display:flex;gap:8px}.cpick input{flex:1}
+.cpick .ptog{flex:none;height:54px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;cursor:pointer;white-space:nowrap}
+.cpick .ptog.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.plist{display:grid;max-height:280px;overflow-y:auto;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}.plist:empty{display:none}
+.plist button{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:48px;padding:8px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:start;font-weight:600;font-size:17px;cursor:pointer;color:inherit}
+.plist button:last-child{border-bottom:0}.plist button small{color:var(--red);font-weight:700;font-size:15px;white-space:nowrap}
+.plist button.rec{color:var(--green)}.plist .hint{padding:10px 14px}
 .err{color:var(--red);font-size:15px;min-height:1em}
 .hint{font-size:14px;color:var(--mute)}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#222;color:#fff;border-radius:12px;padding:12px 16px;display:none;gap:14px;align-items:center;z-index:10;max-width:94vw;flex-wrap:wrap}
@@ -1894,8 +1901,9 @@ shc.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
   if(b.dataset.add){const a=shc.querySelector('#fA');a.value=(+a.value||0)+ +b.dataset.add}
   if(curF){
     if(b.dataset.t){curF.t=b.dataset.t;curF.limitOk=false;paintForm(curF)}
-    if(b.dataset.pick){curF.cid=b.dataset.pick;curF.newName='';curF.limitOk=false;paintForm(curF);$('#fA').focus()}
-    if(b.dataset.newc!=null){curF.newName=b.dataset.newc;curF.cid=null;paintForm(curF);$('#fA').focus()}
+    if(b.id==='ptog'){curF.plOpen=!curF.plOpen;paintPick(curF);return}
+    if(b.dataset.pick){curF.plOpen=false;curF.cid=b.dataset.pick;curF.newName='';curF.limitOk=false;paintForm(curF);$('#fA').focus()}
+    if(b.dataset.newc!=null){curF.plOpen=false;curF.newName=b.dataset.newc;curF.cid=null;paintForm(curF);$('#fA').focus()}
     if(b.id==='chg'){curF.cid=null;curF.newName='';curF.limitOk=false;paintForm(curF);setTimeout(()=>{const f=$('#fC');if(f)f.focus()},30)}
     if(b.id==='mic')micClick();
     if(b.id==='delE'){const c=customers.find(v=>v.id===curF.cid);if(c)askDelEntry(c,curF.ei);return}
@@ -1975,7 +1983,7 @@ function paintForm(F){
   const box=$('#cBox');
   if(c)box.innerHTML=`<div class="selc"><b>${esc(c.name)}</b><span>બાકી ${rs(Math.max(0,bal(c)))}${limitOf(c)?' · મર્યાદા '+rs(limitOf(c)):''}</span>${F.quick?'<button class="lnk" id="chg">બદલો</button>':''}</div>`;
   else if(F.newName)box.innerHTML=`<div class="selc"><b>નવો ગ્રાહક: ${esc(F.newName)}</b><span></span><button class="lnk" id="chg">બદલો</button></div>`;
-  else{box.innerHTML=`<label for="fC">ગ્રાહક</label><input id="fC" autocomplete="off" placeholder="નામ કે નંબર લખો…" value="${esc(F.q)}"><div class="chips" id="pick"></div>`;paintPick(F)}
+  else{box.innerHTML=`<label for="fC">ગ્રાહક</label><div class="cpick"><input id="fC" autocomplete="off" placeholder="નામ કે નંબર લખો…" value="${esc(F.q)}"><button type="button" class="ptog" id="ptog" aria-label="બધા ગ્રાહકોની યાદી"></button></div><div class="plist" id="pick"></div>`;paintPick(F)}
   const b=c?bal(c):0;
   $('#aChips').innerHTML=(!u&&b>0&&F.ei==null?`<button data-set="${b}" class="rec">પૂરું બાકી ${rs(b)}</button>`:'')+[50,100,200,500].map(v=>`<button data-add="${v}">+${v}</button>`).join('');
   $('#fNl').textContent=u?'શું લઈ ગયા? (જરૂરી નથી)':'નોંધ (જરૂરી નથી)';$('#fN').placeholder=u?'દા.ત. ખાંડ 1 કિલો':'દા.ત. રોકડા / UPI';
@@ -1984,11 +1992,14 @@ function paintForm(F){
   $('#iChips').innerHTML=u?r.map(v=>`<button class="rec" data-chip="${esc(v)}">${esc(v)}</button>`).join('')+ITEMS.filter(v=>!r.includes(v)).map(v=>`<button data-chip="${v}">${v}</button>`).join(''):'';
 }
 function paintPick(F){const p=$('#pick');if(!p)return;const q=F.q.trim().toLowerCase();
+  const tg=$('#ptog');if(tg){tg.textContent=F.plOpen?'▲ બંધ':'▼ યાદી';tg.classList.toggle('on',!!F.plOpen);tg.setAttribute('aria-expanded',F.plOpen?'true':'false')}
+  if(!q&&!F.plOpen){p.innerHTML='';return}
   let l=customers.filter(c=>!q||c.name.toLowerCase().includes(q)||ph10(c.phone).includes(q));
   const lastD=c=>Math.max(0,...(c.entries||[]).map(e=>e.d));
   l.sort((a,b)=>q?(a.name.toLowerCase().startsWith(q)?0:1)-(b.name.toLowerCase().startsWith(q)?0:1)||lastD(b)-lastD(a):lastD(b)-lastD(a));
   const exact=customers.some(c=>c.name.trim().toLowerCase()===q);
-  p.innerHTML=l.slice(0,8).map(c=>`<button data-pick="${esc(c.id)}">${esc(c.name)}${bal(c)>0?' · '+rs(bal(c)):''}</button>`).join('')+
+  if(!F.plOpen)l=l.slice(0,8);
+  p.innerHTML=l.map(c=>`<button data-pick="${esc(c.id)}"><span>${esc(c.name)}</span>${bal(c)>0?'<small>'+rs(bal(c))+'</small>':''}</button>`).join('')+
     (q&&!exact?`<button class="rec" data-newc="${esc(F.q.trim())}">+ નવો ગ્રાહક: ${esc(F.q.trim())}</button>`:'')+
     (!l.length&&!q?'<span class="hint">હજી કોઈ ગ્રાહક નથી — નામ લખો</span>':'')}
 function saveEntry(F){
